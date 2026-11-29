@@ -1067,6 +1067,165 @@ describe('transform xyz-d50 to rgb', () => {
   });
 });
 
+describe('transform lab to xyz-d50', () => {
+  const func = transform.transformLabToXyzD50;
+
+  it('should transform lab (0, 0, 0) to xyz-d50 (0, 0, 0)', () => {
+    const res = func([0, 0, 0]);
+    assert.deepEqual(res, [0, 0, 0]);
+  });
+
+  it('should transform lab white (100, 0, 0) to D50 white point xyz', () => {
+    const res = func([100, 0, 0]);
+    assert.closeTo(res[0], 0.96422, 1e-4);
+    assert.closeTo(res[1], 1.0, 1e-4);
+    assert.closeTo(res[2], 0.8251, 1e-4);
+  });
+
+  it('should transform pure red lab to D50 xyz correctly', () => {
+    const res = func([54.291, 80.803, 69.885]);
+    assert.closeTo(res[0], 0.43607, 1e-3);
+    assert.closeTo(res[1], 0.2225, 1e-3);
+    assert.closeTo(res[2], 0.01393, 1e-3);
+  });
+
+  it('should handle values below linear thresholds (l <= 8, powFa/powFb <= LAB_EPSILON)', () => {
+    const res = func([5, -50, 50]);
+    assert.isArray(res);
+    assert.strictEqual(res.length, 3);
+    assert.closeTo(res[1], 5 / (24389 / 27), 1e-5);
+  });
+
+  it('should work when skip validation is true', () => {
+    const res = func([100, 0, 0], true);
+    assert.closeTo(res[0], 0.96422, 1e-4);
+    assert.closeTo(res[1], 1.0, 1e-4);
+    assert.closeTo(res[2], 0.8251, 1e-4);
+  });
+
+  it('should throw an error for invalid input when skip is false', () => {
+    assert.throws(() => {
+      func([50, 0]);
+    });
+    assert.throws(() => {
+      func([50, 0, 0, 1]);
+    });
+  });
+});
+
+describe('transform lch to xyz-d50', () => {
+  const func = transform.transformLchToXyzD50;
+
+  it('should transform lch (0, 0, 0) to xyz-d50 (0, 0, 0)', () => {
+    const res = func([0, 0, 0]);
+    assert.deepEqual(res, [0, 0, 0]);
+  });
+
+  it('should transform lch white (100, 0, 0) to D50 white point xyz', () => {
+    const res = func([100, 0, 0]);
+    assert.closeTo(res[0], 0.96422, 1e-4);
+    assert.closeTo(res[1], 1.0, 1e-4);
+    assert.closeTo(res[2], 0.8251, 1e-4);
+  });
+
+  it('should transform pure red lch to D50 xyz correctly', () => {
+    const res = func([54.291, 106.832, 40.85]);
+    assert.closeTo(res[0], 0.43607, 1e-3);
+    assert.closeTo(res[1], 0.2225, 1e-3);
+    assert.closeTo(res[2], 0.01393, 1e-3);
+  });
+
+  it('should work when skip validation is true', () => {
+    const res = func([100, 0, 0], true);
+    assert.closeTo(res[0], 0.96422, 1e-4);
+    assert.closeTo(res[1], 1.0, 1e-4);
+    assert.closeTo(res[2], 0.8251, 1e-4);
+  });
+
+  it('should throw an error for invalid input when skip is false', () => {
+    assert.throws(() => {
+      func([50, 20]);
+    });
+    assert.throws(() => {
+      func([50, 20, 180, 1]);
+    });
+  });
+});
+
+describe('transform oklab to xyz', () => {
+  const func = transform.transformOklabToXyz;
+
+  it('should transform oklab (0, 0, 0) to xyz (0, 0, 0)', () => {
+    const res = func([0, 0, 0]);
+    assert.deepEqual(res, [0, 0, 0]);
+  });
+
+  it('should transform oklab white (1, 0, 0) to D65 white point xyz', () => {
+    const res = func([1, 0, 0]);
+    assert.closeTo(res[0], 0.95047, 1e-3);
+    assert.closeTo(res[1], 1.0, 1e-3);
+    assert.closeTo(res[2], 1.089057, 1e-3);
+  });
+
+  it('should transform pure red oklab to D65 xyz correctly', () => {
+    const res = func([0.6279, 0.2249, 0.1258]);
+    assert.closeTo(res[0], 0.412456, 1e-3);
+    assert.closeTo(res[1], 0.212673, 1e-3);
+    assert.closeTo(res[2], 0.019334, 1e-3);
+  });
+
+  it('should work when skip validation is true', () => {
+    const res = func([0, 0, 0], true);
+    assert.deepEqual(res, [0, 0, 0]);
+  });
+
+  it('should throw an error for invalid input when skip is false', () => {
+    assert.throws(() => {
+      func([0.5, 0]);
+    });
+    assert.throws(() => {
+      func([0.5, 0, 0, 1]);
+    });
+  });
+});
+
+describe('transform oklch to xyz', () => {
+  const func = transform.transformOklchToXyz;
+
+  it('should transform oklch (0, 0, 0) to xyz (0, 0, 0)', () => {
+    const res = func([0, 0, 0]);
+    assert.deepEqual(res, [0, 0, 0]);
+  });
+
+  it('should transform oklch white (1, 0, 0) to D65 white point xyz', () => {
+    const res = func([1, 0, 0]);
+    assert.closeTo(res[0], 0.95047, 1e-3);
+    assert.closeTo(res[1], 1.0, 1e-3);
+    assert.closeTo(res[2], 1.089057, 1e-3);
+  });
+
+  it('should transform pure red oklch to D65 xyz correctly', () => {
+    const res = func([0.6279, 0.2576, 29.23]);
+    assert.closeTo(res[0], 0.412456, 1e-3);
+    assert.closeTo(res[1], 0.212673, 1e-3);
+    assert.closeTo(res[2], 0.019334, 1e-3);
+  });
+
+  it('should work when skip validation is true', () => {
+    const res = func([0, 0, 0], true);
+    assert.deepEqual(res, [0, 0, 0]);
+  });
+
+  it('should throw an error for invalid input when skip is false', () => {
+    assert.throws(() => {
+      func([0.5, 0.1]);
+    });
+    assert.throws(() => {
+      func([0.5, 0.1, 180, 1]);
+    });
+  });
+});
+
 describe('transform xyz-d50 to lab', () => {
   const func = transform.transformXyzD50ToLab;
 
@@ -1586,6 +1745,141 @@ describe('transform color function channels to xyz', () => {
 
   it('should return null for unsupported color spaces', () => {
     assert.isNull(func(['lab', 50, 0, 0, 1] as any));
+    assert.isNull(func(['unknown' as any, 0, 0, 0, 1]));
+  });
+});
+
+describe('transform color value channels to xyz', () => {
+  const func = transform.transformColorValueChannelsToXyz;
+
+  it('should convert rgb channels to xyz-d65 and xyz-d50', () => {
+    const resD65 = func(['rgb', 255, 0, 0, 1]);
+    assert.isArray(resD65);
+    assert.closeTo(resD65![0], 0.412456, 1e-4);
+    assert.closeTo(resD65![1], 0.212673, 1e-4);
+    assert.closeTo(resD65![2], 0.019334, 1e-4);
+
+    const resD50 = func(['rgb', 255, 0, 0, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.closeTo(resD50![0], 0.43607, 1e-4);
+    assert.closeTo(resD50![1], 0.2225, 1e-4);
+    assert.closeTo(resD50![2], 0.01393, 1e-4);
+  });
+
+  it('should convert hsl channels to xyz-d65 and xyz-d50', () => {
+    const resD65 = func(['hsl', 0, 100, 50, 1]);
+    assert.isArray(resD65);
+    assert.closeTo(resD65![0], 0.412456, 1e-4);
+    assert.closeTo(resD65![1], 0.212673, 1e-4);
+    assert.closeTo(resD65![2], 0.019334, 1e-4);
+
+    const resD50 = func(['hsl', 0, 100, 50, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.closeTo(resD50![0], 0.43607, 1e-4);
+    assert.closeTo(resD50![1], 0.2225, 1e-4);
+    assert.closeTo(resD50![2], 0.01393, 1e-4);
+  });
+
+  it('should convert hwb channels to xyz-d65 and xyz-d50', () => {
+    const resD65 = func(['hwb', 0, 0, 0, 1]);
+    assert.isArray(resD65);
+    assert.closeTo(resD65![0], 0.412456, 1e-4);
+    assert.closeTo(resD65![1], 0.212673, 1e-4);
+    assert.closeTo(resD65![2], 0.019334, 1e-4);
+
+    const resD50 = func(['hwb', 0, 0, 0, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.closeTo(resD50![0], 0.43607, 1e-4);
+    assert.closeTo(resD50![1], 0.2225, 1e-4);
+    assert.closeTo(resD50![2], 0.01393, 1e-4);
+  });
+
+  it('should normalize hwb grayscale when wh + bk >= 100%', () => {
+    const resD65 = func(['hwb', 0, 100, 0, 1]);
+    assert.isArray(resD65);
+    assert.closeTo(resD65![0], 0.95047, 1e-4);
+    assert.closeTo(resD65![1], 1.0, 1e-4);
+    assert.closeTo(resD65![2], 1.089057, 1e-4);
+
+    const resD50 = func(['hwb', 0, 100, 0, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.closeTo(resD50![0], 0.96422, 1e-4);
+    assert.closeTo(resD50![1], 1.0, 1e-4);
+    assert.closeTo(resD50![2], 0.8251, 1e-4);
+  });
+
+  it('should convert lab channels to xyz-d65 and xyz-d50', () => {
+    const resD65 = func(['lab', 54.291, 80.803, 69.885, 1]);
+    assert.isArray(resD65);
+    assert.closeTo(resD65![0], 0.412456, 1e-3);
+    assert.closeTo(resD65![1], 0.212673, 1e-3);
+    assert.closeTo(resD65![2], 0.019334, 1e-3);
+
+    const resD50 = func(['lab', 54.291, 80.803, 69.885, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.closeTo(resD50![0], 0.43607, 1e-3);
+    assert.closeTo(resD50![1], 0.2225, 1e-3);
+    assert.closeTo(resD50![2], 0.01393, 1e-3);
+  });
+
+  it('should convert lch channels to xyz-d65 and xyz-d50', () => {
+    const resD65 = func(['lch', 54.291, 106.832, 40.85, 1]);
+    assert.isArray(resD65);
+    assert.closeTo(resD65![0], 0.412456, 1e-3);
+    assert.closeTo(resD65![1], 0.212673, 1e-3);
+    assert.closeTo(resD65![2], 0.019334, 1e-3);
+
+    const resD50 = func(['lch', 54.291, 106.832, 40.85, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.closeTo(resD50![0], 0.43607, 1e-3);
+    assert.closeTo(resD50![1], 0.2225, 1e-3);
+    assert.closeTo(resD50![2], 0.01393, 1e-3);
+  });
+
+  it('should convert oklab channels to xyz-d65 and xyz-d50', () => {
+    const resD65 = func(['oklab', 0.6279, 0.2249, 0.1258, 1]);
+    assert.isArray(resD65);
+    assert.closeTo(resD65![0], 0.412456, 1e-3);
+    assert.closeTo(resD65![1], 0.212673, 1e-3);
+    assert.closeTo(resD65![2], 0.019334, 1e-3);
+
+    const resD50 = func(['oklab', 0.6279, 0.2249, 0.1258, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.closeTo(resD50![0], 0.43607, 1e-3);
+    assert.closeTo(resD50![1], 0.2225, 1e-3);
+    assert.closeTo(resD50![2], 0.01393, 1e-3);
+  });
+
+  it('should convert oklch channels to xyz-d65 and xyz-d50', () => {
+    const resD65 = func(['oklch', 0.6279, 0.2576, 29.23, 1]);
+    assert.isArray(resD65);
+    assert.closeTo(resD65![0], 0.412456, 1e-3);
+    assert.closeTo(resD65![1], 0.212673, 1e-3);
+    assert.closeTo(resD65![2], 0.019334, 1e-3);
+
+    const resD50 = func(['oklch', 0.6279, 0.2576, 29.23, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.closeTo(resD50![0], 0.43607, 1e-3);
+    assert.closeTo(resD50![1], 0.2225, 1e-3);
+    assert.closeTo(resD50![2], 0.01393, 1e-3);
+  });
+
+  it('should delegate color() spaces to transformColorFunctionChannelsToXyz', () => {
+    const resSrgb = func(['srgb', 1, 0, 0, 1]);
+    assert.isArray(resSrgb);
+    assert.closeTo(resSrgb![0], 0.412456, 1e-4);
+
+    const resP3 = func(['display-p3', 1, 0, 0, 1], { d50: true });
+    assert.isArray(resP3);
+    assert.strictEqual(resP3!.length, 3);
+  });
+
+  it('should treat NaN channel values as 0', () => {
+    const res = func(['rgb', NaN, NaN, NaN, 1]);
+    assert.deepStrictEqual(res, [0, 0, 0]);
+  });
+
+  it('should return null for unsupported color spaces', () => {
     assert.isNull(func(['unknown' as any, 0, 0, 0, 1]));
   });
 });

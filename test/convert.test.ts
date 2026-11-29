@@ -143,13 +143,13 @@ describe('pre process', () => {
 
   it('should get value', () => {
     const res = func('color-mix(in oklab, red, green)');
-    assert.strictEqual(res, 'oklab(0.573854 0.0422802 0.116761)', 'result');
+    assert.strictEqual(res, 'oklab(0.573854 0.0422803 0.116761)', 'result');
 
     const res2 = func('color-mix(in oklab, red, green)');
-    assert.strictEqual(res2, 'oklab(0.573854 0.0422802 0.116761)', 'result');
+    assert.strictEqual(res2, 'oklab(0.573854 0.0422803 0.116761)', 'result');
 
     const res3 = func('color-mix(in oklab, red, green)');
-    assert.strictEqual(res3, 'oklab(0.573854 0.0422802 0.116761)', 'result');
+    assert.strictEqual(res3, 'oklab(0.573854 0.0422803 0.116761)', 'result');
   });
 
   it('should get value', () => {
@@ -982,10 +982,10 @@ describe('convert color to xyz', () => {
 
   it('should get value', () => {
     const res = func('color-mix(in oklab, red, green)');
-    assert.deepEqual(res, [0.208269, 0.182606, 0.0243384, 1], 'result');
+    assert.deepEqual(res, [0.20827, 0.182606, 0.0243384, 1], 'result');
 
     const res2 = func('color-mix(in oklab, red, green)');
-    assert.deepEqual(res2, [0.208269, 0.182606, 0.0243384, 1], 'result');
+    assert.deepEqual(res2, [0.20827, 0.182606, 0.0243384, 1], 'result');
   });
 });
 
@@ -1011,7 +1011,7 @@ describe('convert color to xyz-d50', () => {
     };
     const res = func('color-mix(in oklab, currentColor, green)', opt);
     assert.strictEqual(opt.d50, undefined, 'opt');
-    assert.deepEqual(res, [0.22122, 0.186614, 0.0191235, 1], 'result');
+    assert.deepEqual(res, [0.221221, 0.186615, 0.0191236, 1], 'result');
   });
 });
 

@@ -66,7 +66,7 @@ describe('resolve CSS color', () => {
 
   it('should resolve color-mix with multi colors', () => {
     const res = func('color-mix(red, green, blue)');
-    assert.strictEqual(res, 'oklab(0.533241 0.0173681 -0.026002)', 'result');
+    assert.strictEqual(res, 'oklab(0.533241 0.0173682 -0.026002)', 'result');
   });
 
   it('should resolve color-mix with multi colors', () => {

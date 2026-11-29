@@ -3,11 +3,10 @@
  */
 
 import { SyntaxFlag } from '@csstools/css-color-parser';
-import { convertHexToRgb, convertHexToXyz } from '../converters/convert-hex';
 import {
   transformColorFunctionChannelsToXyz,
-  transformMatrix,
-  transformRgbToXyz
+  transformColorValueChannelsToXyz,
+  transformMatrix
 } from '../matrix/transform';
 import {
   ComputedColorChannels,
@@ -25,13 +24,7 @@ import {
 } from '../utils/util';
 
 /* Constants */
-import {
-  D50,
-  MATRIX_D50_TO_D65,
-  MATRIX_D65_TO_D50,
-  MATRIX_LMS_TO_XYZ,
-  MATRIX_OKLAB_TO_LMS
-} from '../matrix/matrix';
+import { D50, MATRIX_LMS_TO_XYZ, MATRIX_OKLAB_TO_LMS } from '../matrix/matrix';
 import {
   DEG,
   DEG_HALF,
@@ -47,18 +40,11 @@ import {
   NONE,
   POW_CUBE,
   POW_SQR,
-  SYN_COLOR_TYPE,
   TRIA,
   VAL_COMP,
   VAL_MIX,
   VAL_SPEC
 } from '../utils/constant';
-import { NAMED_COLORS } from '../utils/named-color';
-
-/* Regular expressions */
-const REG_COLOR = new RegExp(`^(?:${SYN_COLOR_TYPE})$`);
-const REG_CURRENT = /^currentColor$/i;
-const REG_SPEC = /^(?:specifi|comput)edValue$/;
 
 /**
  * Parses an rgb() or rgba() CSS color function value.
@@ -76,13 +62,7 @@ export const parseRgb = (
   const { format = '', nullable = false } = opt;
   const parsed = parseColorGeneric(value.trim());
   if (!parsed || parsed.colorNotation !== 'rgb') {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+    return resolveInvalidColorValue(format, nullable);
   }
   const [v1, v2, v3] = parsed.channels;
   const alphaVal = parsed.alpha;
@@ -124,13 +104,7 @@ export const parseHsl = (
   const { format = '', nullable = false } = opt;
   const parsed = parseColorGeneric(value.trim());
   if (!parsed || parsed.colorNotation !== 'hsl') {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+    return resolveInvalidColorValue(format, nullable);
   }
   const [v1, v2, v3] = parsed.channels;
   const alphaVal = parsed.alpha;
@@ -190,13 +164,7 @@ export const parseHwb = (
   const { format = '', nullable = false } = opt;
   const parsed = parseColorGeneric(value.trim());
   if (!parsed || parsed.colorNotation !== 'hwb') {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+    return resolveInvalidColorValue(format, nullable);
   }
   const [v1, v2, v3] = parsed.channels;
   const alphaVal = parsed.alpha;
@@ -260,13 +228,7 @@ export const parseLab = (
   const { format = '', nullable = false } = opt;
   const parsed = parseColorGeneric(value.trim());
   if (!parsed || parsed.colorNotation !== 'lab') {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+    return resolveInvalidColorValue(format, nullable);
   }
   const [v1, v2, v3] = parsed.channels;
   const alphaVal = parsed.alpha;
@@ -284,7 +246,7 @@ export const parseLab = (
     alpha = 0;
   }
   const isAlphaNone = Number.isNaN(alphaVal) && hasNone;
-  if (REG_SPEC.test(format)) {
+  if (format === VAL_SPEC || format === VAL_COMP) {
     return [
       'lab',
       Number.isNaN(v1) ? NONE : roundToPrecision(l, HEX),
@@ -332,13 +294,7 @@ export const parseLch = (
   const { format = '', nullable = false } = opt;
   const parsed = parseColorGeneric(value.trim());
   if (!parsed || parsed.colorNotation !== 'lch') {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+    return resolveInvalidColorValue(format, nullable);
   }
   const [v1, v2, v3] = parsed.channels;
   const alphaVal = parsed.alpha;
@@ -355,7 +311,7 @@ export const parseLch = (
     alpha = 0;
   }
   const isAlphaNone = Number.isNaN(alphaVal) && hasNone;
-  if (REG_SPEC.test(format)) {
+  if (format === VAL_SPEC || format === VAL_COMP) {
     return [
       'lch',
       Number.isNaN(v1) ? NONE : roundToPrecision(l, HEX),
@@ -392,13 +348,7 @@ export const parseOklab = (
   const { format = '', nullable = false } = opt;
   const parsed = parseColorGeneric(value.trim());
   if (!parsed || parsed.colorNotation !== 'oklab') {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+    return resolveInvalidColorValue(format, nullable);
   }
   const [v1, v2, v3] = parsed.channels;
   const alphaVal = parsed.alpha;
@@ -415,7 +365,7 @@ export const parseOklab = (
     alpha = 0;
   }
   const isAlphaNone = Number.isNaN(alphaVal) && hasNone;
-  if (REG_SPEC.test(format)) {
+  if (format === VAL_SPEC || format === VAL_COMP) {
     return [
       'oklab',
       Number.isNaN(v1) ? NONE : roundToPrecision(l, HEX),
@@ -454,13 +404,7 @@ export const parseOklch = (
   const { format = '', nullable = false } = opt;
   const parsed = parseColorGeneric(value.trim());
   if (!parsed || parsed.colorNotation !== 'oklch') {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+    return resolveInvalidColorValue(format, nullable);
   }
   const [v1, v2, v3] = parsed.channels;
   const alphaVal = parsed.alpha;
@@ -477,7 +421,7 @@ export const parseOklch = (
     alpha = 0;
   }
   const isAlphaNone = Number.isNaN(alphaVal) && hasNone;
-  if (REG_SPEC.test(format)) {
+  if (format === VAL_SPEC || format === VAL_COMP) {
     return [
       'oklch',
       Number.isNaN(v1) ? NONE : roundToPrecision(l, HEX),
@@ -518,16 +462,14 @@ export const parseColorFunc = (
   const { colorSpace, d50 = false, format = '', nullable = false } = opt;
   const serializedValue = serializeColorValue(value.trim(), opt);
   if (!serializedValue) {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+    return resolveInvalidColorValue(format, nullable);
   }
   const [cs, , , , alpha] = serializedValue;
-  if (REG_SPEC.test(format) || (format === VAL_MIX && cs === colorSpace)) {
+  if (
+    format === VAL_SPEC ||
+    format === VAL_COMP ||
+    (format === VAL_MIX && cs === colorSpace)
+  ) {
     return serializedValue;
   }
   const [x, y, z] = transformColorFunctionChannelsToXyz(
@@ -556,141 +498,32 @@ export const parseColorValue = (
   if (!isString(value)) {
     throw new TypeError(`${value} is not a string.`);
   }
-  value = value.toLowerCase().trim();
   const { d50 = false, format = '', nullable = false } = opt;
-  if (!REG_COLOR.test(value)) {
-    const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      return null;
-    } else if (isString(res)) {
-      return res as string;
-    }
-    return res as SpecifiedColorChannels;
+  const serializedValue = serializeColorValue(value.trim(), opt);
+  if (!serializedValue) {
+    return resolveInvalidColorValue(format, nullable);
   }
-  let x = 0;
-  let y = 0;
-  let z = 0;
-  let alpha = 0;
-  // complement currentcolor as a missing color
-  if (REG_CURRENT.test(value)) {
-    if (format === VAL_COMP) {
-      return ['rgb', 0, 0, 0, 0];
-    }
-    if (format === VAL_SPEC) {
-      return value;
-    }
-  } else if (/^[a-z]+$/.test(value)) {
-    const lowerValue = value.toLowerCase();
-    // named-color
-    if (Object.hasOwn(NAMED_COLORS, lowerValue)) {
-      if (format === VAL_SPEC) {
-        return lowerValue;
-      }
-      const [r, g, b] = NAMED_COLORS[
-        lowerValue as keyof typeof NAMED_COLORS
-      ] as TriColorChannels;
-      alpha = 1;
-      if (format === VAL_COMP) {
-        return ['rgb', r, g, b, alpha];
-      }
-      [x, y, z] = transformRgbToXyz([r, g, b], true);
-      if (d50) {
-        [x, y, z] = transformMatrix(MATRIX_D65_TO_D50, [x, y, z], true);
-      }
-    } else {
-      switch (format) {
-        case VAL_COMP: {
-          if (nullable && lowerValue !== 'transparent') {
-            return null;
-          }
-          return ['rgb', 0, 0, 0, 0];
-        }
-        case VAL_SPEC: {
-          if (lowerValue === 'transparent') {
-            return value;
-          }
-          return '';
-        }
-        case VAL_MIX: {
-          if (lowerValue === 'transparent') {
-            return ['rgb', 0, 0, 0, 0];
-          }
-          return null;
-        }
-        default:
-      }
-    }
-  } else if (value[0] === '#') {
-    // hex-color
-    if (REG_SPEC.test(format)) {
-      const rgb = convertHexToRgb(value);
-      return ['rgb', ...rgb];
-    }
-    [x, y, z, alpha] = convertHexToXyz(value);
-    if (d50) {
-      [x, y, z] = transformMatrix(MATRIX_D65_TO_D50, [x, y, z], true);
-    }
-  } else if (value.startsWith('lab')) {
-    // lab()
-    if (REG_SPEC.test(format)) {
-      return parseLab(value, opt);
-    }
-    [, x, y, z, alpha] = parseLab(value) as ComputedColorChannels;
-    if (!d50) {
-      [x, y, z] = transformMatrix(MATRIX_D50_TO_D65, [x, y, z], true);
-    }
-  } else if (value.startsWith('lch')) {
-    // lch()
-    if (REG_SPEC.test(format)) {
-      return parseLch(value, opt);
-    }
-    [, x, y, z, alpha] = parseLch(value) as ComputedColorChannels;
-    if (!d50) {
-      [x, y, z] = transformMatrix(MATRIX_D50_TO_D65, [x, y, z], true);
-    }
-  } else if (value.startsWith('oklab')) {
-    // oklab()
-    if (REG_SPEC.test(format)) {
-      return parseOklab(value, opt);
-    }
-    [, x, y, z, alpha] = parseOklab(value) as ComputedColorChannels;
-    if (d50) {
-      [x, y, z] = transformMatrix(MATRIX_D65_TO_D50, [x, y, z], true);
-    }
-  } else if (value.startsWith('oklch')) {
-    // oklch()
-    if (REG_SPEC.test(format)) {
-      return parseOklch(value, opt);
-    }
-    [, x, y, z, alpha] = parseOklch(value) as ComputedColorChannels;
-    if (d50) {
-      [x, y, z] = transformMatrix(MATRIX_D65_TO_D50, [x, y, z], true);
-    }
-  } else {
-    let r, g, b;
-    // hsl()
-    if (value.startsWith('hsl')) {
-      [, r, g, b, alpha] = parseHsl(value) as ComputedColorChannels;
-    } else if (value.startsWith('hwb')) {
-      // hwb()
-      [, r, g, b, alpha] = parseHwb(value) as ComputedColorChannels;
-    } else {
-      // rgb()
-      [, r, g, b, alpha] = parseRgb(value, opt) as ComputedColorChannels;
-    }
-    if (REG_SPEC.test(format)) {
-      return ['rgb', Math.round(r), Math.round(g), Math.round(b), alpha];
-    }
-    [x, y, z] = transformRgbToXyz([r, g, b]);
-    if (d50) {
-      [x, y, z] = transformMatrix(MATRIX_D65_TO_D50, [x, y, z], true);
-    }
+  if (isString(serializedValue) || format === VAL_SPEC || format === VAL_COMP) {
+    return serializedValue;
   }
+  const [cs, c1, c2, c3, alpha] = serializedValue;
+  const normalizedChannels: ComputedColorChannels = [
+    cs,
+    c1 === NONE ? 0 : (c1 as number),
+    c2 === NONE ? 0 : (c2 as number),
+    c3 === NONE ? 0 : (c3 as number),
+    alpha as number
+  ];
+  const xyz = transformColorValueChannelsToXyz(
+    normalizedChannels,
+    opt
+  ) as TriColorChannels;
+  const [x, y, z] = xyz;
   return [
     d50 ? 'xyz-d50' : 'xyz-d65',
     roundToPrecision(x, HEX),
     roundToPrecision(y, HEX),
     roundToPrecision(z, HEX),
-    alpha
+    alpha as number
   ];
 };
