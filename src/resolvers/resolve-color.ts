@@ -4,12 +4,11 @@
 
 import {
   transformColorFunctionChannelsToXyz,
+  transformColorValueChannelsToXyz,
   transformXyzToRgb
 } from '../matrix/transform';
-import { convertColorToRgb } from '../converters/convert-color';
 import { convertRgbToHex } from '../converters/convert-hex';
 import {
-  ColorChannels,
   ComputedColorChannels,
   Options,
   SpecifiedColorChannels,
@@ -87,15 +86,11 @@ export const resolveColorValue = (
   const serializedValue = serializeColorValue(value, opt);
   if (!serializedValue) {
     const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      setCache(cacheKey, null);
-      return null;
-    }
     setCache(cacheKey, res);
-    if (isString(res)) {
-      return res as string;
+    if (Array.isArray(res)) {
+      return [...res] as SpecifiedColorChannels;
     }
-    return [...res] as SpecifiedColorChannels;
+    return res as string | null;
   }
   if (format === VAL_SPEC) {
     setCache(cacheKey, serializedValue);
@@ -108,7 +103,7 @@ export const resolveColorValue = (
     setCache(cacheKey, serializedValue);
     return [...serializedValue] as SpecifiedColorChannels;
   }
-  const [cs, v1, v2, v3, alpha] = serializedValue;
+  const [cs, , , , alpha] = serializedValue;
   if (format === VAL_MIX && (!colorSpace || cs === colorSpace)) {
     setCache(cacheKey, serializedValue);
     return [...serializedValue] as SpecifiedColorChannels;
@@ -117,12 +112,13 @@ export const resolveColorValue = (
     setCache(cacheKey, serializedValue);
     return [...serializedValue] as SpecifiedColorChannels;
   }
-  // FIXME: Use serializedValue for convertColorToRgb
-  const serializedColor = `${cs}(${v1} ${v2} ${v3} / ${alpha})`;
-  const [r, g, b] = convertColorToRgb(serializedColor) as ColorChannels;
-  const rgbValue = ['rgb', Math.round(r), Math.round(g), Math.round(b), alpha];
-  setCache(cacheKey, rgbValue);
-  return [...rgbValue] as SpecifiedColorChannels;
+  const xyz = transformColorValueChannelsToXyz(
+    serializedValue as ComputedColorChannels
+  ) as TriColorChannels;
+  const [r, g, b] = transformXyzToRgb(xyz, true);
+  const rgb = ['rgb', Math.round(r), Math.round(g), Math.round(b), alpha];
+  setCache(cacheKey, rgb);
+  return [...rgb] as SpecifiedColorChannels;
 };
 
 /**
@@ -159,15 +155,11 @@ export const resolveColorFunc = (
   const serializedValue = serializeColorValue(value, opt);
   if (!serializedValue) {
     const res = resolveInvalidColorValue(format, nullable);
-    if (res === null) {
-      setCache(cacheKey, null);
-      return null;
-    }
     setCache(cacheKey, res);
-    if (isString(res)) {
-      return res as string;
+    if (Array.isArray(res)) {
+      return [...res] as SpecifiedColorChannels;
     }
-    return [...res] as SpecifiedColorChannels;
+    return res as string | null;
   }
   if (format === VAL_SPEC || format === VAL_COMP) {
     setCache(cacheKey, serializedValue);
@@ -232,13 +224,10 @@ export const resolveColor = (
     }
     const resolvedVar = resolveVar(value, opt);
     if (resolvedVar === null) {
-      const res = resolveInvalidColorValue(format, nullable, true);
-      if (res === null) {
-        setCache(cacheKey, null);
-        return null;
-      }
+      const res = resolveInvalidColorValue(format, nullable, true) as
+        string | null;
       setCache(cacheKey, res);
-      return res as string;
+      return res;
     }
     value = resolvedVar;
   }
