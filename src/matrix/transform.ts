@@ -17,6 +17,7 @@ import {
   DEC,
   DEG,
   DEG_HALF,
+  DOZ,
   DUO,
   GAMMA,
   HALF,
@@ -32,6 +33,7 @@ import {
   MAX_RGB,
   NONE,
   POW_LINEAR,
+  POW_CUBE,
   POW_SQR,
   QUAD,
   SEXA,
@@ -43,7 +45,9 @@ import {
   MATRIX_D50_TO_D65,
   MATRIX_D65_TO_D50,
   MATRIX_LMS_TO_OKLAB,
+  MATRIX_LMS_TO_XYZ,
   MATRIX_L_RGB_TO_XYZ,
+  MATRIX_OKLAB_TO_LMS,
   MATRIX_P3_TO_XYZ,
   MATRIX_PROPHOTO_TO_XYZ_D50,
   MATRIX_REC2020_TO_XYZ,
@@ -516,17 +520,111 @@ export const transformLinearA98ToA98 = (
 
 /**
  * Transforms LAB channels to XYZ-D50.
- * @param lab - The LAB cchannels: [l, a, b].
+ * @param lab - The LAB channels: [l, a, b].
  * @param [skip] - Whether to skip validation.
  * @returns The XYZ-D50 channels: [x, y, z].
  */
-/*
 export const transformLabToXyzD50 = (
   lab: TriColorChannels,
   skip: boolean = false
 ): TriColorChannels => {
+  let l, a, b;
+  if (skip) {
+    [l, a, b] = lab;
+  } else {
+    [l, a, b] = validateColorComponents(lab, {
+      maxLength: TRIA,
+      validateRange: false
+    }) as TriColorChannels;
+  }
+  const COND_POW = 8;
+  const fl = (l + HEX) / LAB_L;
+  const fa = a / LAB_A + fl;
+  const fb = fl - b / LAB_B;
+  const powFl = Math.pow(fl, POW_CUBE);
+  const powFa = Math.pow(fa, POW_CUBE);
+  const powFb = Math.pow(fb, POW_CUBE);
+  const xyz = [
+    powFa > LAB_EPSILON ? powFa : (fa * LAB_L - HEX) / LAB_KAPPA,
+    l > COND_POW ? powFl : l / LAB_KAPPA,
+    powFb > LAB_EPSILON ? powFb : (fb * LAB_L - HEX) / LAB_KAPPA
+  ];
+  return xyz.map((val, i) => val * (D50[i] as number)) as TriColorChannels;
 };
-*/
+
+/**
+ * Transforms LCH channels to XYZ-D50.
+ * @param lch - The LCH channels: [l, c, h].
+ * @param [skip] - Whether to skip validation.
+ * @returns The XYZ-D50 channels: [x, y, z].
+ */
+export const transformLchToXyzD50 = (
+  lch: TriColorChannels,
+  skip: boolean = false
+): TriColorChannels => {
+  let l, c, h;
+  if (skip) {
+    [l, c, h] = lch;
+  } else {
+    [l, c, h] = validateColorComponents(lch, {
+      maxLength: TRIA,
+      validateRange: false
+    }) as TriColorChannels;
+  }
+  const a = c * Math.cos((h * Math.PI) / DEG_HALF);
+  const b = c * Math.sin((h * Math.PI) / DEG_HALF);
+  return transformLabToXyzD50([l, a, b], true);
+};
+
+/**
+ * Transforms Oklab channels to XYZ.
+ * @param lab - The Oklab channels: [l, a, b].
+ * @param [skip] - Whether to skip validation.
+ * @returns The XYZ channels: [x, y, z].
+ */
+export const transformOklabToXyz = (
+  lab: TriColorChannels,
+  skip: boolean = false
+): TriColorChannels => {
+  let l, a, b;
+  if (skip) {
+    [l, a, b] = lab;
+  } else {
+    [l, a, b] = validateColorComponents(lab, {
+      maxLength: TRIA,
+      validateRange: false
+    }) as TriColorChannels;
+  }
+  const lms = transformMatrix(MATRIX_OKLAB_TO_LMS, [l, a, b], true);
+  const xyzLms = lms.map((c: number) =>
+    Math.pow(c, POW_CUBE)
+  ) as TriColorChannels;
+  return transformMatrix(MATRIX_LMS_TO_XYZ, xyzLms, true);
+};
+
+/**
+ * Transforms Oklch channels to XYZ.
+ * @param lch - The Oklch cchannels: [l, c, h].
+ * @param [skip] - Whether to skip validation.
+ * @returns The XYZ channels: [x, y, z].
+ */
+export const transformOklchToXyz = (
+  lch: TriColorChannels,
+  skip: boolean = false
+): TriColorChannels => {
+  let l, c, h;
+  if (skip) {
+    [l, c, h] = lch;
+  } else {
+    [l, c, h] = validateColorComponents(lch, {
+      maxLength: TRIA,
+      validateRange: false
+    }) as TriColorChannels;
+  }
+  const a = c * Math.cos((h * Math.PI) / DEG_HALF);
+  const b = c * Math.sin((h * Math.PI) / DEG_HALF);
+  return transformOklabToXyz([l, a, b], true);
+};
 
 /**
  * Transforms XYZ (D65) channels to XYZ-D50.
@@ -1078,6 +1176,121 @@ export const transformColorFunctionChannelsToXyz = (
     // Unsupported color space.
     default: {
       return null;
+    }
+  }
+};
+
+/**
+ * Transforms color value channels to XYZ.
+ * @param channels - The color channels.
+ * @param [opt] - The resolution options.
+ * @returns The XYZ channels: [x, y, z], or null if invalid or unsupported.
+ */
+export const transformColorValueChannelsToXyz = (
+  channels: ComputedColorChannels,
+  opt: Options = {}
+): TriColorChannels | null => {
+  const [cs, c1, c2, c3] = channels;
+  const v1 = Number.isNaN(c1) ? 0 : c1;
+  const v2 = Number.isNaN(c2) ? 0 : c2;
+  const v3 = Number.isNaN(c3) ? 0 : c3;
+  const { d50 } = opt;
+  switch (cs) {
+    case 'rgb': {
+      const xyz = transformRgbToXyz([v1, v2, v3]);
+      if (d50) {
+        return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
+      }
+      return xyz;
+    }
+    case 'hsl': {
+      const h = (v1 / DEG) * DOZ;
+      const s = Math.min(Math.max(v2, 0), MAX_PCT);
+      const l = Math.min(Math.max(v3, 0), MAX_PCT) / MAX_PCT;
+      const sa = (s / MAX_PCT) * Math.min(l, 1 - l);
+      const rk = h % DOZ;
+      const gk = (8 + h) % DOZ;
+      const bk = (4 + h) % DOZ;
+      const r =
+        l - sa * Math.max(Math.min(rk - TRIA, TRIA ** POW_SQR - rk, 1), -1);
+      const g =
+        l - sa * Math.max(Math.min(gk - TRIA, TRIA ** POW_SQR - gk, 1), -1);
+      const b =
+        l - sa * Math.max(Math.min(bk - TRIA, TRIA ** POW_SQR - bk, 1), -1);
+      const xyz = transformSrgbToXyz([r, g, b]);
+      if (d50) {
+        return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
+      }
+      return xyz;
+    }
+    case 'hwb': {
+      const wh = Math.min(Math.max(v2, 0), MAX_PCT) / MAX_PCT;
+      const bk = Math.min(Math.max(v3, 0), MAX_PCT) / MAX_PCT;
+      if (wh + bk >= 1) {
+        const v = wh / (wh + bk);
+        const xyz = transformSrgbToXyz([v, v, v]);
+        if (d50) {
+          return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
+        }
+        return xyz;
+      }
+      const factor = 1 - wh - bk;
+      const h = (v1 / DEG) * DOZ;
+      const rk = h % DOZ;
+      const gk = (8 + h) % DOZ;
+      const bkHue = (4 + h) % DOZ;
+      const r =
+        (HALF -
+          HALF * Math.max(Math.min(rk - TRIA, TRIA ** POW_SQR - rk, 1), -1)) *
+          factor +
+        wh;
+      const g =
+        (HALF -
+          HALF * Math.max(Math.min(gk - TRIA, TRIA ** POW_SQR - gk, 1), -1)) *
+          factor +
+        wh;
+      const b =
+        (HALF -
+          HALF *
+            Math.max(Math.min(bkHue - TRIA, TRIA ** POW_SQR - bkHue, 1), -1)) *
+          factor +
+        wh;
+      const xyz = transformSrgbToXyz([r, g, b]);
+      if (d50) {
+        return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
+      }
+      return xyz;
+    }
+    case 'lab': {
+      const xyzD50 = transformLabToXyzD50([v1, v2, v3]);
+      if (d50) {
+        return xyzD50;
+      }
+      return transformMatrix(MATRIX_D50_TO_D65, xyzD50, true);
+    }
+    case 'lch': {
+      const xyzD50 = transformLchToXyzD50([v1, v2, v3]);
+      if (d50) {
+        return xyzD50;
+      }
+      return transformMatrix(MATRIX_D50_TO_D65, xyzD50, true);
+    }
+    case 'oklab': {
+      const xyz = transformOklabToXyz([v1, v2, v3]);
+      if (d50) {
+        return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
+      }
+      return xyz;
+    }
+    case 'oklch': {
+      const xyz = transformOklchToXyz([v1, v2, v3]);
+      if (d50) {
+        return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
+      }
+      return xyz;
+    }
+    default: {
+      return transformColorFunctionChannelsToXyz(channels, opt);
     }
   }
 };

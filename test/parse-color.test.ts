@@ -895,11 +895,11 @@ describe('parse parseColorValue()', () => {
 
   it('should handle currentcolor keyword', () => {
     assert.deepEqual(func('currentcolor', { format: 'computedValue' }), [
-      'rgb',
-      0,
-      0,
-      0,
-      0
+      'srgb',
+      NONE,
+      NONE,
+      NONE,
+      NONE
     ]);
     assert.strictEqual(
       func('currentcolor', { format: 'specifiedValue' }),
@@ -939,20 +939,19 @@ describe('parse parseColorValue()', () => {
       0
     ]);
     assert.deepEqual(func('transparent', { format: 'mixedValue' }), [
-      'rgb',
+      'xyz-d65',
       0,
       0,
       0,
       0
     ]);
-
     assert.strictEqual(func('unknowncolor', { format: 'specifiedValue' }), '');
     assert.deepEqual(func('unknowncolor', { format: 'computedValue' }), [
-      'rgb',
-      0,
-      0,
-      0,
-      0
+      'srgb',
+      NONE,
+      NONE,
+      NONE,
+      NONE
     ]);
     assert.strictEqual(
       func('unknowncolor', { format: 'computedValue', nullable: true }),
@@ -1125,19 +1124,15 @@ describe('parse parseColorValue()', () => {
 
   it('should return the fallback value when format is unknown', () => {
     const resUnknownFormat = func('unknowncolor', { format: 'foo' as any });
-    assert.isArray(resUnknownFormat);
-    assert.strictEqual(resUnknownFormat[0], 'xyz-d65');
-
-    const resTransparent = func('transparent', { format: 'bar' as any });
-    assert.isArray(resTransparent);
-    assert.strictEqual(resTransparent[0], 'xyz-d65');
+    assert.deepEqual(resUnknownFormat, ['srgb', NONE, NONE, NONE, NONE]);
 
     const resUndefinedFormat = func('unknowncolor', { format: undefined });
-    assert.isArray(resUndefinedFormat);
-    assert.strictEqual(resUndefinedFormat[0], 'xyz-d65');
+    assert.deepEqual(resUndefinedFormat, ['srgb', NONE, NONE, NONE, NONE]);
 
     const resD50 = func('unknowncolor', { format: 'baz' as any, d50: true });
-    assert.isArray(resD50);
-    assert.strictEqual(resD50[0], 'xyz-d50');
+    assert.deepEqual(resD50, ['srgb', NONE, NONE, NONE, NONE]);
+
+    const resTransparent = func('transparent', { format: 'bar' as any });
+    assert.deepEqual(resTransparent, ['xyz-d65', 0, 0, 0, 0]);
   });
 });

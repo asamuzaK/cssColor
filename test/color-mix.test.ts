@@ -1589,7 +1589,7 @@ describe('resolveColorMix', () => {
     });
     assert.deepEqual(
       res,
-      ['oklab', 0.573854, 0.0422802, 0.116761, 1],
+      ['oklab', 0.573854, 0.0422803, 0.116761, 1],
       'result'
     );
   });
