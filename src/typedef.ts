@@ -148,6 +148,8 @@ export interface Options {
   nullable?: boolean;
   /** Retains comment nodes during parsing. */
   preserveComment?: boolean;
+  /** Round numeric values. */
+  round?: boolean;
 }
 
 /**
@@ -285,12 +287,12 @@ export interface LinearRgbOptions {
 }
 
 /**
- * Function signature for converting a color string into channel values.
+ * Function signature for transforming a color channel.
  */
-export type ColorConvertFn = (
-  value: string,
-  opt?: Options
-) => ColorChannels | ColorChannelsWithPowerless | null;
+export type TransformColorFn = (
+  channels: TriColorChannels,
+  skip?: boolean
+) => TriColorChannels;
 
 /**
  * Function signature for resolving complex CSS color expressions.
