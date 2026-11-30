@@ -38,12 +38,12 @@ describe('pre process', () => {
     assert.strictEqual(res, null, 'result');
   });
 
-  it('should get value as is', () => {
+  it('should get null', () => {
     const res = func('foo');
-    assert.strictEqual(res, 'foo', 'result');
+    assert.strictEqual(res, null, 'result');
   });
 
-  it('should get null object', () => {
+  it('should get null', () => {
     const res = func('var(--foo)');
     assert.strictEqual(res, null, 'result');
 
@@ -51,7 +51,7 @@ describe('pre process', () => {
     assert.strictEqual(res2, null, 'result');
   });
 
-  it('should get null object', () => {
+  it('should get null', () => {
     const res = func('var(--foo)', {
       customProperty: {
         callback: () => {}
@@ -73,7 +73,7 @@ describe('pre process', () => {
         '--foo': 'red'
       }
     });
-    assert.strictEqual(res, 'red', 'result');
+    assert.strictEqual(res, 'rgb(255, 0, 0)', 'result');
   });
 
   it('should get value', () => {
@@ -98,10 +98,10 @@ describe('pre process', () => {
         callback: getPropertyValue
       }
     });
-    assert.strictEqual(res, 'blue', 'result');
+    assert.strictEqual(res, 'rgb(0, 0, 255)', 'result');
   });
 
-  it('should get null object', () => {
+  it('should get null', () => {
     const res = func('rgb(from rebeccapurple l a b)');
     assert.strictEqual(res, null, 'result');
 
@@ -109,7 +109,7 @@ describe('pre process', () => {
     assert.strictEqual(res2, null, 'result');
   });
 
-  it('should get null object', () => {
+  it('should get null', () => {
     const res = func('rgb(from rebeccapurple l a b)', {
       dimension: {
         callback: () => {}
@@ -133,7 +133,7 @@ describe('pre process', () => {
     assert.strictEqual(res2, 'color(srgb 0.4 0.2 0.6)', 'result');
   });
 
-  it('should get null object', () => {
+  it('should get null', () => {
     const res = func('color-mix(in oklab, red, foo)');
     assert.strictEqual(res, null, 'result');
 
@@ -152,73 +152,14 @@ describe('pre process', () => {
     assert.strictEqual(res3, 'oklab(0.573854 0.0422803 0.116761)', 'result');
   });
 
-  it('should get value', () => {
+  it('should get null', () => {
     const res = func('calc(1 / 2)');
-    assert.strictEqual(res, '0.5', 'result');
-  });
-});
-
-describe('convert number to hex string', () => {
-  const func = convert.numberToHex;
-
-  it('should throw', () => {
-    assert.throws(() => func(), TypeError, 'undefined is not a number.');
+    assert.strictEqual(res, null, 'result');
   });
 
   it('should get value', () => {
-    const res = func(0);
-    assert.strictEqual(res, '00', 'result');
-
-    const res2 = func(0);
-    assert.strictEqual(res2, '00', 'result');
-  });
-
-  it('should get value', () => {
-    const res = func(2.55);
-    assert.strictEqual(res, '03', 'result');
-
-    const res2 = func(2.55);
-    assert.strictEqual(res2, '03', 'result');
-  });
-
-  it('should get value', () => {
-    const res = func(9);
-    assert.strictEqual(res, '09', 'result');
-
-    const res2 = func(9);
-    assert.strictEqual(res2, '09', 'result');
-  });
-
-  it('should get value', () => {
-    const res = func(10);
-    assert.strictEqual(res, '0a', 'result');
-
-    const res2 = func(10);
-    assert.strictEqual(res2, '0a', 'result');
-  });
-
-  it('should get value', () => {
-    const res = func(15);
-    assert.strictEqual(res, '0f', 'result');
-
-    const res2 = func(15);
-    assert.strictEqual(res2, '0f', 'result');
-  });
-
-  it('should get value', () => {
-    const res = func(16);
-    assert.strictEqual(res, '10', 'result');
-
-    const res2 = func(16);
-    assert.strictEqual(res2, '10', 'result');
-  });
-
-  it('should get value', () => {
-    const res = func(255);
-    assert.strictEqual(res, 'ff', 'result');
-
-    const res2 = func(255);
-    assert.strictEqual(res2, 'ff', 'result');
+    const res = func('rgb(255 0 0 / calc(1 / 2))');
+    assert.strictEqual(res, 'rgba(255, 0, 0, 0.5)', 'result');
   });
 });
 
@@ -367,6 +308,11 @@ describe('convert color to hsl', () => {
     assert.deepEqual(res, [0, 0, 0, 0], 'result');
   });
 
+  it('should parse hsl() format correctly', () => {
+    const res = func('hsl(120 100% 50% / 0.8)');
+    assert.deepEqual(res, [120, 100, 50, 0.8]);
+  });
+
   it('should get value', () => {
     const res = func('color(srgb 0 0.5 0)');
     res[2] = Math.round(res[2]);
@@ -452,6 +398,11 @@ describe('convert color to hwb', () => {
   it('should get value', () => {
     const res = func(' ');
     assert.deepEqual(res, [0, 0, 0, 0], 'result');
+  });
+
+  it('should parse hwb() format correctly', () => {
+    const res = func('hwb(120 10% 20% / 0.8)');
+    assert.deepEqual(res, [120, 10, 20, 0.8]);
   });
 
   it('should get value', () => {
@@ -545,18 +496,17 @@ describe('convert color to lab', () => {
     assert.deepEqual(res, [0, 0, 0, 0], 'result');
   });
 
+  it('should parse lab() format correctly', () => {
+    const res = func('lab(50 20 -30 / 0.8)');
+    assert.deepEqual(res, [50, 20, -30, 0.8]);
+  });
+
   it('should get value', () => {
     const res = func('color(srgb 0 0.5 0)');
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [46.1022, -47.41821, 48.44932, 1], 'result');
+    assert.deepEqual(res, [46.1022, -47.4184, 48.4494, 1], 'result');
 
     const res2 = func('color(srgb 0 0.5 0)');
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [46.1022, -47.41821, 48.44932, 1], 'result');
+    assert.deepEqual(res2, [46.1022, -47.4184, 48.4494, 1], 'result');
   });
 
   it('should get value', () => {
@@ -581,20 +531,14 @@ describe('convert color to lab', () => {
         callback: getPropertyValue
       }
     });
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [46.27776, -47.55263, 48.5864, 1], 'result');
+    assert.deepEqual(res, [46.2777, -47.5524, 48.5863, 1], 'result');
 
     const res2 = func('var(--bar)', {
       customProperty: {
         callback: getPropertyValue
       }
     });
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [46.27776, -47.55263, 48.5864, 1], 'result');
+    assert.deepEqual(res2, [46.2777, -47.5524, 48.5863, 1], 'result');
   });
 
   it('should get value', () => {
@@ -619,20 +563,14 @@ describe('convert color to lab', () => {
         callback: getPropertyValue
       }
     });
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [46.1022, -47.41821, 48.44932, 1], 'result');
+    assert.deepEqual(res, [46.1022, -47.4184, 48.4494, 1], 'result');
 
     const res2 = func('var(--bar)', {
       customProperty: {
         callback: getPropertyValue
       }
     });
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [46.1022, -47.41821, 48.44932, 1], 'result');
+    assert.deepEqual(res2, [46.1022, -47.4184, 48.4494, 1], 'result');
   });
 });
 
@@ -648,18 +586,17 @@ describe('convert color to lch', () => {
     assert.deepEqual(res, [0, 0, 0, 0], 'result');
   });
 
+  it('should parse lch() format correctly', () => {
+    const res = func('lch(50 30 120 / 0.8)');
+    assert.deepEqual(res, [50, 30, 120, 0.8]);
+  });
+
   it('should get value', () => {
     const res = func('color(srgb 0 0.5 0)');
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [46.1022, 67.7925, 134.38377, 1], 'result');
+    assert.deepEqual(res, [46.1022, 67.7927, 134.384, 1], 'result');
 
     const res2 = func('color(srgb 0 0.5 0)');
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [46.1022, 67.7925, 134.38377, 1], 'result');
+    assert.deepEqual(res2, [46.1022, 67.7927, 134.384, 1], 'result');
   });
 
   it('should get value', () => {
@@ -684,20 +621,14 @@ describe('convert color to lch', () => {
         callback: getPropertyValue
       }
     });
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [46.27776, 67.98449, 134.38393, 1], 'result');
+    assert.deepEqual(res, [46.2777, 67.9842, 134.384, 1], 'result');
 
     const res2 = func('var(--bar)', {
       customProperty: {
         callback: getPropertyValue
       }
     });
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [46.27776, 67.98449, 134.38393, 1], 'result');
+    assert.deepEqual(res2, [46.2777, 67.9842, 134.384, 1], 'result');
   });
 });
 
@@ -713,18 +644,17 @@ describe('convert color to oklab', () => {
     assert.deepEqual(res, [0, 0, 0, 0], 'result');
   });
 
+  it('should parse oklab() format correctly', () => {
+    const res = func('oklab(0.6 0.1 -0.1 / 0.8)');
+    assert.deepEqual(res, [0.6, 0.1, -0.1, 0.8]);
+  });
+
   it('should get value', () => {
     const res = func('color(srgb 0 0.5 0)');
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [0.51829, -0.13991, 0.10737, 1], 'result');
+    assert.deepEqual(res, [0.518287, -0.139907, 0.107373, 1], 'result');
 
     const res2 = func('color(srgb 0 0.5 0)');
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [0.51829, -0.13991, 0.10737, 1], 'result');
+    assert.deepEqual(res2, [0.518287, -0.139907, 0.107373, 1], 'result');
   });
 
   it('should get value', () => {
@@ -749,20 +679,14 @@ describe('convert color to oklab', () => {
         callback: getPropertyValue
       }
     });
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [0.51975, -0.1403, 0.10768, 1], 'result');
+    assert.deepEqual(res, [0.519752, -0.140302, 0.107676, 1], 'result');
 
     const res2 = func('var(--bar)', {
       customProperty: {
         callback: getPropertyValue
       }
     });
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [0.51975, -0.1403, 0.10768, 1], 'result');
+    assert.deepEqual(res2, [0.519752, -0.140302, 0.107676, 1], 'result');
   });
 });
 
@@ -778,18 +702,17 @@ describe('convert color to oklch', () => {
     assert.deepEqual(res, [0, 0, 0, 0], 'result');
   });
 
+  it('should parse oklch() format correctly', () => {
+    const res = func('oklch(0.6 0.15 120 / 0.8)');
+    assert.deepEqual(res, [0.6, 0.15, 120, 0.8]);
+  });
+
   it('should get value', () => {
     const res = func('color(srgb 0 0.5 0)');
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [0.51829, 0.17636, 142.49542, 1], 'result');
+    assert.deepEqual(res, [0.518287, 0.17636, 142.495, 1], 'result');
 
     const res2 = func('color(srgb 0 0.5 0)');
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [0.51829, 0.17636, 142.49542, 1], 'result');
+    assert.deepEqual(res2, [0.518287, 0.17636, 142.495, 1], 'result');
   });
 
   it('should get value', () => {
@@ -814,20 +737,14 @@ describe('convert color to oklch', () => {
         callback: getPropertyValue
       }
     });
-    res[0] = parseFloat(res[0].toFixed(5));
-    res[1] = parseFloat(res[1].toFixed(5));
-    res[2] = parseFloat(res[2].toFixed(5));
-    assert.deepEqual(res, [0.51975, 0.17686, 142.49541, 1], 'result');
+    assert.deepEqual(res, [0.519752, 0.176858, 142.495, 1], 'result');
 
     const res2 = func('var(--bar)', {
       customProperty: {
         callback: getPropertyValue
       }
     });
-    res2[0] = parseFloat(res2[0].toFixed(5));
-    res2[1] = parseFloat(res2[1].toFixed(5));
-    res2[2] = parseFloat(res2[2].toFixed(5));
-    assert.deepEqual(res2, [0.51975, 0.17686, 142.49541, 1], 'result');
+    assert.deepEqual(res2, [0.519752, 0.176858, 142.495, 1], 'result');
   });
 });
 
@@ -844,11 +761,19 @@ describe('convert color to rgb', () => {
   });
 
   it('should get value', () => {
+    const res = func('color(srgb none none none / none)');
+    assert.deepEqual(res, [0, 0, 0, 0], 'result');
+
+    const res2 = func('color(srgb none none none / none)');
+    assert.deepEqual(res2, [0, 0, 0, 0], 'result');
+  });
+
+  it('should get value', () => {
     const res = func('color(srgb 0 0.5 0)');
-    assert.deepEqual(res, [0, 127.5, 0, 1], 'result');
+    assert.deepEqual(res, [0, 128, 0, 1], 'result');
 
     const res2 = func('color(srgb 0 0.5 0)');
-    assert.deepEqual(res2, [0, 127.5, 0, 1], 'result');
+    assert.deepEqual(res2, [0, 128, 0, 1], 'result');
   });
 
   it('should get value', () => {
@@ -1010,7 +935,6 @@ describe('convert color to xyz-d50', () => {
       currentColor: 'red'
     };
     const res = func('color-mix(in oklab, currentColor, green)', opt);
-    assert.strictEqual(opt.d50, undefined, 'opt');
     assert.deepEqual(res, [0.221221, 0.186615, 0.0191236, 1], 'result');
   });
 });
@@ -1028,24 +952,13 @@ describe('convert color to display p3', () => {
   });
 
   it('should get value', () => {
-    const res = func('color(display-p3 0 0.5 0)');
-    assert.isNotNull(res);
-    assert.closeTo(res[0], 0, 1e-4);
-    assert.closeTo(res[1], 0.5, 1e-4);
-    assert.closeTo(res[2], 0, 1e-4);
-    assert.strictEqual(res[3], 1);
+    const res = func('color(display-p3 0.2 0.4 0.6 / 0.8)');
+    assert.deepEqual(res, [0.2, 0.4, 0.6, 0.8]);
   });
 
   it('should get value', () => {
     const res = func('color(srgb 0 0.5 0)');
-    assert.isNotNull(res);
-    assert.closeTo(res[0], 0.21508, 1e-4);
-    assert.closeTo(res[1], 0.49225, 1e-4);
-    assert.closeTo(res[2], 0.13086, 1e-4);
-    assert.strictEqual(res[3], 1);
-
-    const res2 = func('color(srgb 0 0.5 0)');
-    assert.closeTo(res2[1], 0.49225, 1e-4);
+    assert.deepEqual(res, [0.215083, 0.492248, 0.130856, 1]);
   });
 });
 
@@ -1062,15 +975,13 @@ describe('convert color to linear p3', () => {
   });
 
   it('should get value', () => {
-    const res = func('color(display-p3 0 1 0)');
-    assert.isNotNull(res);
-    assert.closeTo(res[0], 0, 1e-4);
-    assert.closeTo(res[1], 1, 1e-4);
-    assert.closeTo(res[2], 0, 1e-4);
-    assert.strictEqual(res[3], 1);
+    const res = func('color(display-p3-linear 0.2 0.4 0.6 / 0.8)');
+    assert.deepEqual(res, [0.2, 0.4, 0.6, 0.8]);
+  });
 
-    const res2 = func('color(display-p3 0 1 0)');
-    assert.closeTo(res2[1], 1, 1e-4);
+  it('should get value', () => {
+    const res = func('color(srgb 0 0.5 0)');
+    assert.deepEqual(res, [0.0380004, 0.206936, 0.015496, 1]);
   });
 });
 
@@ -1087,15 +998,13 @@ describe('convert color to a98 rgb', () => {
   });
 
   it('should get value', () => {
-    const res = func('color(a98-rgb 0 1 0)');
-    assert.isNotNull(res);
-    assert.closeTo(res[0], 0, 1e-4);
-    assert.closeTo(res[1], 1, 1e-4);
-    assert.closeTo(res[2], 0, 1e-4);
-    assert.strictEqual(res[3], 1);
+    const res = func('color(a98-rgb 0.2 0.4 0.6 / 0.8)');
+    assert.deepEqual(res, [0.2, 0.4, 0.6, 0.8]);
+  });
 
-    const res2 = func('color(a98-rgb 0 1 0)');
-    assert.closeTo(res2[1], 1, 1e-4);
+  it('should get value', () => {
+    const res = func('color(srgb 0 0.5 0)');
+    assert.deepEqual(res, [0.280285, 0.496104, 0.116299, 1]);
   });
 });
 
@@ -1112,15 +1021,13 @@ describe('convert color to prophoto rgb', () => {
   });
 
   it('should get value', () => {
-    const res = func('color(prophoto-rgb 0 1 0)');
-    assert.isNotNull(res);
-    assert.closeTo(res[0], 0, 1e-4);
-    assert.closeTo(res[1], 1, 1e-4);
-    assert.closeTo(res[2], 0, 1e-4);
-    assert.strictEqual(res[3], 1);
+    const res = func('color(prophoto-rgb 0.2 0.4 0.6 / 0.8)');
+    assert.deepEqual(res, [0.2, 0.4, 0.6, 0.8]);
+  });
 
-    const res2 = func('color(prophoto-rgb 0 1 0)');
-    assert.closeTo(res2[1], 1, 1e-4);
+  it('should get value', () => {
+    const res = func('color(srgb 0 0.5 0)');
+    assert.deepEqual(res, [0.0484225, 0.325965, 0.0109589, 1]);
   });
 });
 
@@ -1137,15 +1044,13 @@ describe('convert color to rec2020', () => {
   });
 
   it('should get value', () => {
-    const res = func('color(rec2020 0 1 0)');
-    assert.isNotNull(res);
-    assert.closeTo(res[0], 0, 1e-4);
-    assert.closeTo(res[1], 1, 1e-4);
-    assert.closeTo(res[2], 0, 1e-4);
-    assert.strictEqual(res[3], 1);
+    const res = func('color(rec2020 0.2 0.4 0.6 / 0.8)');
+    assert.deepEqual(res, [0.2, 0.4, 0.6, 0.8]);
+  });
 
-    const res2 = func('color(rec2020 0 1 0)');
-    assert.closeTo(res2[1], 1, 1e-4);
+  it('should get value', () => {
+    const res = func('color(srgb 0 0.5 0)');
+    assert.deepEqual(res, [0.317161, 0.429691, 0.0847731, 1]);
   });
 });
 

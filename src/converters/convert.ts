@@ -3,46 +3,46 @@
  */
 
 import { parseColorFunc, parseColorValue } from '../resolvers/parse-color';
-import { resolveRelativeColor } from '../resolvers/relative-color';
 import { resolveColor } from '../resolvers/resolve-color';
 import {
   ColorChannels,
-  ColorConvertFn,
   ComputedColorChannels,
-  Options
+  Options,
+  SpecifiedColorChannels,
+  TransformColorFn,
+  TriColorChannels
 } from '../typedef';
+import {
+  transformColorValueChannelsToXyz,
+  transformXyzD50ToLab,
+  transformXyzD50ToLch,
+  transformXyzD50ToProphotoRgb,
+  transformXyzToA98Rgb,
+  transformXyzToDisplayP3,
+  transformXyzToHsl,
+  transformXyzToHwb,
+  transformXyzToLinearP3,
+  transformXyzToOklab,
+  transformXyzToOklch,
+  transformXyzToRec2020,
+  transformXyzToRgb
+} from '../matrix/transform';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
-import { cssCalc, resolveVar } from '../utils/css-calc-var';
-import { getMaxLength, numberToHexString } from '../utils/util';
+import { serializeColorValue } from '../utils/serialize';
 import {
-  convertColorToA98Rgb,
-  convertColorToDisplayP3,
-  convertColorToHsl,
-  convertColorToHwb,
-  convertColorToLab,
-  convertColorToLch,
-  convertColorToLinearP3,
-  convertColorToOklab,
-  convertColorToOklch,
-  convertColorToProphotoRgb,
-  convertColorToRec2020,
-  convertColorToRgb
-} from './convert-color';
+  getMaxLength,
+  numberToHexString,
+  roundToPrecision
+} from '../utils/util';
+import { convertXyzToHex } from './convert-hex';
 
 /* Constants */
-import {
-  SYN_FN_CALC,
-  SYN_FN_REL,
-  SYN_FN_VAR,
-  VAL_COMP
-} from '../utils/constant';
+import { HEX, NONE, VAL_COMP } from '../utils/constant';
 const NAMESPACE = 'convert';
 
 /* Regular expressions */
-const REG_FN_CALC = new RegExp(SYN_FN_CALC);
-const REG_FN_REL = new RegExp(SYN_FN_REL);
-const REG_FN_VAR = new RegExp(SYN_FN_VAR);
+const REG_FN_COLOR = /^color\(/i;
 
 /**
  * Pre-processes, resolves, and normalizes a CSS color value.
@@ -67,52 +67,28 @@ export const preProcess = (value: string, opt: Options): string | null => {
   if (cachedResult !== false) {
     return cachedResult.item as string | null;
   }
-  let res: string | null = value;
-  if (REG_FN_VAR.test(value)) {
-    const resolved = resolveVar(value, opt);
-    if (!isString(resolved)) {
-      setCache(cacheKey, null);
-      return null;
-    }
-    res = resolved;
-  }
-  if (REG_FN_REL.test(res)) {
-    const resolved = resolveRelativeColor(res, opt);
-    if (!isString(resolved)) {
-      setCache(cacheKey, null);
-      return null;
-    }
-    res = resolved;
-  } else if (REG_FN_CALC.test(res)) {
-    res = cssCalc(res, opt);
-  }
-  if (res.startsWith('color-mix')) {
-    const resolvedColorMix = resolveColor(res, {
-      ...opt,
-      format: VAL_COMP,
-      nullable: true
-    });
-    res = typeof resolvedColorMix === 'string' ? resolvedColorMix : null;
-  }
-  if (!res || res.length > maxLength) {
-    setCache(cacheKey, null);
-    return null;
-  }
+  const res = resolveColor(value, {
+    ...opt,
+    format: VAL_COMP,
+    nullable: true
+  });
   setCache(cacheKey, res);
   return res;
 };
 
 /**
- * Factory function to create a cached color converter.
+ * Factory function to generate a color converter.
  * @param name - The function name used for caching.
- * @param format - The target color format.
- * @param convertFn - The underlying conversion function.
+ * @param colorSpace - The target color space.
+ * @param transformFn - The underlying transform function.
+ * @param [transformOpt] - The options for transform function.
  * @returns A color converter function.
  */
-const createColorConverter = (
+const generateColorConverter = (
   name: string,
-  format: string,
-  convertFn: ColorConvertFn
+  colorSpace: string,
+  transformFn: TransformColorFn,
+  transformOpt: Options = {}
 ) => {
   return (value: string, opt: Options = {}): ColorChannels => {
     if (!isString(value)) {
@@ -121,31 +97,53 @@ const createColorConverter = (
     const options = {
       ...opt
     };
-    const resolved = preProcess(value, options);
+    const { d50 = false, round = false } = transformOpt;
+    const resolved = preProcess(value.trim(), options);
     if (resolved === null) {
       return [0, 0, 0, 0];
     }
-    const val = resolved.toLowerCase();
     const cacheKey = createCacheKey(
-      { namespace: NAMESPACE, name, value: val },
+      { namespace: NAMESPACE, name, value: resolved },
       options
     );
     const cached = getCache(cacheKey);
     if (cached !== false) {
       return [...(cached.item as ColorChannels)] as ColorChannels;
     }
-    const result = convertFn(val, { ...options, format }) as ColorChannels;
+    const serialized = serializeColorValue(resolved) as SpecifiedColorChannels;
+    const [cs, c1, c2, c3, alpha] = serialized;
+    const normalizedChannels: ComputedColorChannels = [
+      cs,
+      c1 === NONE ? 0 : (c1 as number),
+      c2 === NONE ? 0 : (c2 as number),
+      c3 === NONE ? 0 : (c3 as number),
+      alpha === NONE ? 0 : (alpha as number)
+    ];
+    if (cs === colorSpace) {
+      const [, ...result] = normalizedChannels;
+      setCache(cacheKey, result);
+      return [...result];
+    }
+    const xyz = transformColorValueChannelsToXyz(normalizedChannels, {
+      d50
+    }) as TriColorChannels;
+    const [v1, v2, v3] = transformFn(xyz, true) as TriColorChannels;
+    const alphaChannel = alpha === NONE ? 0 : (alpha as number);
+    let result;
+    if (round) {
+      result = [Math.round(v1), Math.round(v2), Math.round(v3), alphaChannel];
+    } else {
+      result = [
+        roundToPrecision(v1, HEX),
+        roundToPrecision(v2, HEX),
+        roundToPrecision(v3, HEX),
+        alphaChannel
+      ];
+    }
     setCache(cacheKey, result);
-    return [...result];
+    return [...result] as ColorChannels;
   };
 };
-
-/**
- * Converts a numeric value to a two-digit hexadecimal string.
- * @param value - The numeric value to convert.
- * @returns The hexadecimal string representation (00..ff).
- */
-export const numberToHex = (value: number): string => numberToHexString(value);
 
 /**
  * Converts a CSS color value to a hexadecimal color string.
@@ -165,111 +163,25 @@ export const colorToHex = (value: string, opt: Options = {}): string | null => {
   if (resolved === null) {
     return null;
   }
-  const val = resolved.toLowerCase();
   const cacheKey = createCacheKey(
-    { namespace: NAMESPACE, name: 'colorToHex', value: val },
+    { namespace: NAMESPACE, name: 'colorToHex', value: resolved },
     options
   );
   const cached = getCache(cacheKey);
   if (cached !== false) {
     return cached.item as string | null;
   }
-  const hex = resolveColor(val, {
-    ...options,
-    nullable: true,
-    format: options.alpha ? 'hexAlpha' : 'hex'
-  });
-  if (!isString(hex)) {
-    setCache(cacheKey, null);
-    return null;
+  let parsed;
+  if (REG_FN_COLOR.test(resolved)) {
+    parsed = parseColorFunc(resolved);
+  } else {
+    parsed = parseColorValue(resolved);
   }
+  const [, ...xyz] = parsed as ComputedColorChannels;
+  const hex = convertXyzToHex([...xyz] as ColorChannels);
   setCache(cacheKey, hex);
   return hex;
 };
-
-/**
- * Converts a CSS color value to HSL color channels.
- * @param value - The CSS color value to convert.
- * @param [opt] - The conversion options.
- * @returns The color channels array: [h, s, l, alpha].
- */
-export const colorToHsl = createColorConverter(
-  'colorToHsl',
-  'hsl',
-  convertColorToHsl
-);
-
-/**
- * Converts a CSS color value to HWB color channels.
- * @param value - The CSS color value to convert.
- * @param [opt] - The conversion options.
- * @returns The color channels array: [h, w, b, alpha].
- */
-export const colorToHwb = createColorConverter(
-  'colorToHwb',
-  'hwb',
-  convertColorToHwb
-);
-
-/**
- * Converts a CSS color value to CIELAB color channels.
- * @param value - The CSS color value to convert.
- * @param [opt] - The conversion options.
- * @returns The color channels array: [l, a, b, alpha].
- */
-export const colorToLab = createColorConverter(
-  'colorToLab',
-  'lab',
-  convertColorToLab
-);
-
-/**
- * Converts a CSS color value to CIELCH color channels.
- * @param value - The CSS color value to convert.
- * @param [opt] - The conversion options.
- * @returns The color channels array: [l, c, h, alpha].
- */
-export const colorToLch = createColorConverter(
-  'colorToLch',
-  'lch',
-  convertColorToLch
-);
-
-/**
- * Converts a CSS color value to Oklab color channels.
- * @param value - The CSS color value to convert.
- * @param [opt] - The conversion options.
- * @returns The color channels array: [l, a, b, alpha].
- */
-export const colorToOklab = createColorConverter(
-  'colorToOklab',
-  'oklab',
-  convertColorToOklab
-);
-
-/**
- * Converts a CSS color value to Oklch color channels.
- * @param value - The CSS color value to convert.
- * @param [opt] - The conversion options.
- * @returns The color channels array: [l, c, h, alpha].
- */
-export const colorToOklch = createColorConverter(
-  'colorToOklch',
-  'oklch',
-  convertColorToOklch
-);
-
-/**
- * Converts a CSS color value to sRGB color channels.
- * @param value - The CSS color value to convert.
- * @param [opt] - The conversion options.
- * @returns The color channels array: [r, g, b, alpha].
- */
-export const colorToRgb = createColorConverter(
-  'colorToRgb',
-  'rgb',
-  convertColorToRgb
-);
 
 /**
  * Converts a CSS color value to XYZ color channels (D65).
@@ -288,9 +200,8 @@ export const colorToXyz = (value: string, opt: Options = {}): ColorChannels => {
   if (resolved === null) {
     return [0, 0, 0, 0];
   }
-  const val = resolved.toLowerCase();
   const cacheKey = createCacheKey(
-    { namespace: NAMESPACE, name: 'colorToXyz', value: val },
+    { namespace: NAMESPACE, name: 'colorToXyz', value: resolved },
     options
   );
   const cached = getCache(cacheKey);
@@ -298,10 +209,10 @@ export const colorToXyz = (value: string, opt: Options = {}): ColorChannels => {
     return [...(cached.item as ColorChannels)] as ColorChannels;
   }
   let parsed;
-  if (val.startsWith('color(')) {
-    parsed = parseColorFunc(val, options);
+  if (REG_FN_COLOR.test(resolved)) {
+    parsed = parseColorFunc(resolved, options);
   } else {
-    parsed = parseColorValue(val, options);
+    parsed = parseColorValue(resolved, options);
   }
   const [, ...xyz] = parsed as ComputedColorChannels;
   setCache(cacheKey, xyz);
@@ -326,15 +237,104 @@ export const colorToXyzD50 = (
 };
 
 /**
+ * Converts a CSS color value to HSL color channels.
+ * @param value - The CSS color value to convert.
+ * @param [opt] - The conversion options.
+ * @returns The color channels array: [h, s, l, alpha].
+ */
+export const colorToHsl = generateColorConverter(
+  'colorToHsl',
+  'hsl',
+  transformXyzToHsl,
+  { d50: false, round: true }
+);
+
+/**
+ * Converts a CSS color value to HWB color channels.
+ * @param value - The CSS color value to convert.
+ * @param [opt] - The conversion options.
+ * @returns The color channels array: [h, w, b, alpha].
+ */
+export const colorToHwb = generateColorConverter(
+  'colorToHwb',
+  'hwb',
+  transformXyzToHwb,
+  { d50: false, round: true }
+);
+
+/**
+ * Converts a CSS color value to CIELAB color channels.
+ * @param value - The CSS color value to convert.
+ * @param [opt] - The conversion options.
+ * @returns The color channels array: [l, a, b, alpha].
+ */
+export const colorToLab = generateColorConverter(
+  'colorToLab',
+  'lab',
+  transformXyzD50ToLab,
+  { d50: true, round: false }
+);
+
+/**
+ * Converts a CSS color value to CIELCH color channels.
+ * @param value - The CSS color value to convert.
+ * @param [opt] - The conversion options.
+ * @returns The color channels array: [l, c, h, alpha].
+ */
+export const colorToLch = generateColorConverter(
+  'colorToLch',
+  'lch',
+  transformXyzD50ToLch,
+  { d50: true, round: false }
+);
+
+/**
+ * Converts a CSS color value to Oklab color channels.
+ * @param value - The CSS color value to convert.
+ * @param [opt] - The conversion options.
+ * @returns The color channels array: [l, a, b, alpha].
+ */
+export const colorToOklab = generateColorConverter(
+  'colorToOklab',
+  'oklab',
+  transformXyzToOklab
+);
+
+/**
+ * Converts a CSS color value to Oklch color channels.
+ * @param value - The CSS color value to convert.
+ * @param [opt] - The conversion options.
+ * @returns The color channels array: [l, c, h, alpha].
+ */
+export const colorToOklch = generateColorConverter(
+  'colorToOklch',
+  'oklch',
+  transformXyzToOklch
+);
+
+/**
+ * Converts a CSS color value to sRGB color channels.
+ * @param value - The CSS color value to convert.
+ * @param [opt] - The conversion options.
+ * @returns The color channels array: [r, g, b, alpha].
+ */
+export const colorToRgb = generateColorConverter(
+  'colorToRgb',
+  'rgb',
+  transformXyzToRgb,
+  { d50: false, round: true }
+);
+
+/**
  * Converts a CSS color value to Display P3 color channels.
  * @param value - The CSS color value to convert.
  * @param [opt] - The conversion options.
  * @returns The color channels array: [r, g, b, alpha].
  */
-export const colorToDisplayP3 = createColorConverter(
+export const colorToDisplayP3 = generateColorConverter(
   'colorToDisplayP3',
   'display-p3',
-  convertColorToDisplayP3
+  transformXyzToDisplayP3
 );
 
 /**
@@ -343,10 +343,10 @@ export const colorToDisplayP3 = createColorConverter(
  * @param [opt] - The conversion options.
  * @returns The color channels array: [r, g, b, alpha].
  */
-export const colorToLinearP3 = createColorConverter(
+export const colorToLinearP3 = generateColorConverter(
   'colorToLinearP3',
   'display-p3-linear',
-  convertColorToLinearP3
+  transformXyzToLinearP3
 );
 
 /**
@@ -355,10 +355,10 @@ export const colorToLinearP3 = createColorConverter(
  * @param [opt] - The conversion options.
  * @returns The color channels array: [r, g, b, alpha].
  */
-export const colorToA98Rgb = createColorConverter(
+export const colorToA98Rgb = generateColorConverter(
   'colorToA98Rgb',
   'a98-rgb',
-  convertColorToA98Rgb
+  transformXyzToA98Rgb
 );
 
 /**
@@ -367,10 +367,11 @@ export const colorToA98Rgb = createColorConverter(
  * @param [opt] - The conversion options.
  * @returns The color channels array: [r, g, b, alpha].
  */
-export const colorToProphotoRgb = createColorConverter(
+export const colorToProphotoRgb = generateColorConverter(
   'colorToProphotoRgb',
   'prophoto-rgb',
-  convertColorToProphotoRgb
+  transformXyzD50ToProphotoRgb,
+  { d50: true, round: false }
 );
 
 /**
@@ -379,10 +380,10 @@ export const colorToProphotoRgb = createColorConverter(
  * @param [opt] - The conversion options.
  * @returns The color channels array: [r, g, b, alpha].
  */
-export const colorToRec2020 = createColorConverter(
+export const colorToRec2020 = generateColorConverter(
   'colorToRec2020',
   'rec2020',
-  convertColorToRec2020
+  transformXyzToRec2020
 );
 
 /* Export convert */
@@ -401,5 +402,5 @@ export const convert = {
   colorToRgb,
   colorToXyz,
   colorToXyzD50,
-  numberToHex
+  numberToHex: numberToHexString
 };

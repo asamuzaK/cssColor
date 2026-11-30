@@ -87,7 +87,7 @@ describe('#161', () => {
     const converted = convert.colorToRgb(input);
     assert.strictEqual(resolved, 'color(srgb 0.5 0 0)', `resolve ${input}`);
     assert.strictEqual(validated, true, `validate ${input}`);
-    assert.deepEqual(converted, [127.5, 0, 0, 1], `convert ${input}`);
+    assert.deepEqual(converted, [128, 0, 0, 1], `convert ${input}`);
   });
 
   it('should get results', () => {
