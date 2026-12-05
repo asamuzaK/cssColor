@@ -24,7 +24,6 @@ import { roundToPrecision, splitValue } from '../utils/util';
 import {
   COLOR_FUNC,
   DEC,
-  FN_LIGHT_DARK,
   HEX,
   MAX_PCT,
   MAX_RGB,
@@ -107,6 +106,9 @@ const REG_COLOR_CAPT = new RegExp(
 );
 const REG_FN_REL_CAPT = new RegExp(`^(${COLOR_FUNC})\\(\\s*from\\s+`, 'i');
 const REG_FN_REL_START = new RegExp(`^(?:${COLOR_FUNC})\\(\\s*from\\s+`, 'i');
+const REG_LIGHT_DARK = /light-dark\(/i;
+const REG_HSLA = /^hsla\(/i;
+const REG_RGBA = /^rgba\(/i;
 
 /**
  * Serializes channel values into an array of numbers or strings.
@@ -491,7 +493,7 @@ export const extractOriginColor = (
     ...opt,
     colorSpace
   };
-  if (value.includes(FN_LIGHT_DARK)) {
+  if (REG_LIGHT_DARK.test(value)) {
     const resolvedLightDark = resolveLightDarkOriginColor(
       value,
       colorSpace,
@@ -765,13 +767,7 @@ export function resolveRelativeColor(
   }
   const originColorValue = originColor;
   if (format === VAL_SPEC) {
-    if (originColorValue.startsWith('rgba(')) {
-      return originColorValue.replace('rgba(', 'rgb(');
-    }
-    if (originColorValue.startsWith('hsla(')) {
-      return originColorValue.replace('hsla(', 'hsl(');
-    }
-    return originColorValue;
+    return originColorValue.replace(REG_HSLA, 'hsl(').replace(REG_RGBA, 'rgb(');
   }
   const tokens = tokenize({ css: originColorValue });
   const components = parseComponentValue(tokens) as ComponentValue;
