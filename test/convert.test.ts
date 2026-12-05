@@ -841,6 +841,99 @@ describe('convert color to rgb', () => {
   });
 });
 
+describe('convert color to srgb', () => {
+  const func = convert.colorToSrgb;
+
+  it('should throw', () => {
+    assert.throws(() => func(), TypeError, 'undefined is not a string.');
+  });
+
+  it('should get value', () => {
+    const res = func(' ');
+    assert.deepEqual(res, [0, 0, 0, 0], 'result');
+  });
+
+  it('should get value', () => {
+    const res = func('color(srgb none none none / none)');
+    assert.deepEqual(res, [0, 0, 0, 0], 'result');
+
+    const res2 = func('color(srgb none none none / none)');
+    assert.deepEqual(res2, [0, 0, 0, 0], 'result');
+  });
+
+  it('should get value', () => {
+    const res = func('color(srgb 0 0.5 0)');
+    assert.deepEqual(res, [0, 0.5, 0, 1], 'result');
+
+    const res2 = func('color(srgb 0 0.5 0)');
+    assert.deepEqual(res2, [0, 0.5, 0, 1], 'result');
+  });
+
+  it('should get value', () => {
+    const getPropertyValue = v => {
+      let res;
+      switch (v) {
+        case '--foo':
+          res = 'blue';
+          break;
+        case '--bar':
+          res = 'green';
+          break;
+        case '--baz':
+          res = 'yellow';
+          break;
+        default:
+      }
+      return res;
+    };
+    const res = func('var(--bar)', {
+      customProperty: {
+        callback: getPropertyValue
+      }
+    });
+    assert.deepEqual(res, [0, 0.501961, 0, 1], 'result');
+
+    const res2 = func('var(--bar)', {
+      customProperty: {
+        callback: getPropertyValue
+      }
+    });
+    assert.deepEqual(res2, [0, 0.501961, 0, 1], 'result');
+  });
+
+  it('should get value', () => {
+    const getPropertyValue = v => {
+      let res;
+      switch (v) {
+        case '--foo':
+          res = 'blue';
+          break;
+        case '--bar':
+          res = 'green';
+          break;
+        case '--baz':
+          res = 'rgb(127.5 127.5 0)';
+          break;
+        default:
+      }
+      return res;
+    };
+    const res = func('var(--baz)', {
+      customProperty: {
+        callback: getPropertyValue
+      }
+    });
+    assert.deepEqual(res, [0.501961, 0.501961, 0, 1], 'result');
+
+    const res2 = func('var(--baz)', {
+      customProperty: {
+        callback: getPropertyValue
+      }
+    });
+    assert.deepEqual(res2, [0.501961, 0.501961, 0, 1], 'result');
+  });
+});
+
 describe('convert color to xyz', () => {
   const func = convert.colorToXyz;
 

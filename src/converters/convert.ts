@@ -5,14 +5,6 @@
 import { parseColorFunc, parseColorValue } from '../resolvers/parse-color';
 import { resolveColor } from '../resolvers/resolve-color';
 import {
-  ColorChannels,
-  ComputedColorChannels,
-  Options,
-  SpecifiedColorChannels,
-  TransformColorFn,
-  TriColorChannels
-} from '../typedef';
-import {
   transformColorValueChannelsToXyz,
   transformXyzD50ToLab,
   transformXyzD50ToLch,
@@ -25,8 +17,17 @@ import {
   transformXyzToOklab,
   transformXyzToOklch,
   transformXyzToRec2020,
-  transformXyzToRgb
+  transformXyzToRgb,
+  transformXyzToSrgb
 } from '../matrix/transform';
+import {
+  ColorChannels,
+  ComputedColorChannels,
+  Options,
+  SpecifiedColorChannels,
+  TransformColorFn,
+  TriColorChannels
+} from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
 import { serializeColorValue } from '../utils/serialize';
@@ -39,7 +40,7 @@ import {
 import { convertXyzToHex } from './convert-hex';
 
 /* Constants */
-import { HEX, NONE, VAL_COMP } from '../utils/constant';
+import { HEX, MAX_RGB, NONE, VAL_COMP } from '../utils/constant';
 const NAMESPACE = 'convert';
 
 /* Regular expressions */
@@ -114,16 +115,27 @@ const generateColorConverter = (
     const serialized = serializeColorValue(resolved) as SpecifiedColorChannels;
     const [cs, , , , alpha] = serialized;
     const normalizedChannels = normalizeColorChannels(serialized);
+    const alphaChannel = alpha === NONE ? 0 : (alpha as number);
     if (cs === colorSpace) {
       const [, ...result] = normalizedChannels;
       setCache(cacheKey, result);
       return [...result];
     }
+    if (cs === 'rgb' && colorSpace === 'srgb') {
+      const [, r, g, b] = normalizedChannels;
+      const result = [
+        roundToPrecision(r / MAX_RGB, HEX),
+        roundToPrecision(g / MAX_RGB, HEX),
+        roundToPrecision(b / MAX_RGB, HEX),
+        alphaChannel
+      ];
+      setCache(cacheKey, result);
+      return [...result] as ColorChannels;
+    }
     const xyz = transformColorValueChannelsToXyz(normalizedChannels, {
       d50
     }) as TriColorChannels;
     const [v1, v2, v3] = transformFn(xyz, true) as TriColorChannels;
-    const alphaChannel = alpha === NONE ? 0 : (alpha as number);
     let result;
     if (round) {
       result = [Math.round(v1), Math.round(v2), Math.round(v3), alphaChannel];
@@ -308,7 +320,7 @@ export const colorToOklch = generateColorConverter(
 );
 
 /**
- * Converts a CSS color value to sRGB color channels.
+ * Converts a CSS color value to RGB color channels.
  * @param value - The CSS color value to convert.
  * @param [opt] - The conversion options.
  * @returns The color channels array: [r, g, b, alpha].
@@ -318,6 +330,18 @@ export const colorToRgb = generateColorConverter(
   'rgb',
   transformXyzToRgb,
   { d50: false, round: true }
+);
+
+/**
+ * Converts a CSS color value to sRGB color channels.
+ * @param value - The CSS color value to convert.
+ * @param [opt] - The conversion options.
+ * @returns The color channels array: [r, g, b, alpha].
+ */
+export const colorToSrgb = generateColorConverter(
+  'colorToSrgb',
+  'srgb',
+  transformXyzToSrgb
 );
 
 /**
@@ -395,6 +419,7 @@ export const convert = {
   colorToProphotoRgb,
   colorToRec2020,
   colorToRgb,
+  colorToSrgb,
   colorToXyz,
   colorToXyzD50,
   numberToHex: numberToHexString
