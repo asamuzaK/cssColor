@@ -601,19 +601,31 @@ export const computeMixedColor = (
   m: number,
   format: string
 ): SpecifiedColorChannels | null => {
-  let res: SpecifiedColorChannels | null = null;
   if (/^srgb(?:-linear)?$/.test(colorSpace)) {
-    res = mixSrgbSpace(colorSpace, colorA, colorB, pA, pB, format, m);
-  } else if (/^xyz(?:-d65|-d50)?$/.test(colorSpace)) {
-    res = mixXyzSpace(colorSpace, colorA, colorB, pA, pB, format, m);
-  } else if (/^h(?:sl|wb)$/.test(colorSpace)) {
-    res = mixHslHwbSpace(colorSpace, hueArc, colorA, colorB, pA, pB, format, m);
-  } else if (/^(?:ok)?lch$/.test(colorSpace)) {
-    res = mixLchSpace(colorSpace, hueArc, colorA, colorB, pA, pB, format, m);
-  } else if (/^(?:ok)?lab$/.test(colorSpace)) {
-    res = mixLabSpace(colorSpace, colorA, colorB, pA, pB, format, m);
+    return mixSrgbSpace(colorSpace, colorA, colorB, pA, pB, format, m);
   }
-  return res;
+  if (/^xyz(?:-d65|-d50)?$/.test(colorSpace)) {
+    return mixXyzSpace(colorSpace, colorA, colorB, pA, pB, format, m);
+  }
+  if (/^h(?:sl|wb)$/.test(colorSpace)) {
+    return mixHslHwbSpace(
+      colorSpace,
+      hueArc,
+      colorA,
+      colorB,
+      pA,
+      pB,
+      format,
+      m
+    );
+  }
+  if (/^(?:ok)?lch$/.test(colorSpace)) {
+    return mixLchSpace(colorSpace, hueArc, colorA, colorB, pA, pB, format, m);
+  }
+  if (/^(?:ok)?lab$/.test(colorSpace)) {
+    return mixLabSpace(colorSpace, colorA, colorB, pA, pB, format, m);
+  }
+  return null;
 };
 
 /**
