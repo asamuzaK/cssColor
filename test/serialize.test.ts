@@ -290,6 +290,12 @@ describe('serialize color value', () => {
     assert.deepEqual(func('rgb(255 0 0 / 50%)'), ['rgb', 255, 0, 0, 0.5]);
   });
 
+  it('should serialize upper cased functions', () => {
+    assert.deepEqual(func('RGB(255, 0, 0)'), ['rgb', 255, 0, 0, 1]);
+    assert.deepEqual(func('RGBA(0, 255, 0, 0.5)'), ['rgb', 0, 255, 0, 0.5]);
+    assert.deepEqual(func('RGB(255 0 0 / 50%)'), ['rgb', 255, 0, 0, 0.5]);
+  });
+
   it('should serialize rgb to srgb with none preservation when preserveNone is true', () => {
     assert.deepEqual(func('rgb(none 0 255)'), ['srgb', NONE, 0, 1, 1]);
     assert.deepEqual(func('rgb(255 0 0)', { format: VAL_MIX }), [
