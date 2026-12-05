@@ -53,11 +53,6 @@ import {
 /* Constants */
 import {
   DEG,
-  FN_CALC,
-  FN_COLOR,
-  FN_LIGHT_DARK,
-  FN_MIX,
-  FN_VAR,
   HALF,
   HEX,
   MAX_PCT,
@@ -69,6 +64,13 @@ import {
   VAL_SPEC
 } from '../utils/constant';
 const NAMESPACE = 'color-mix';
+
+/* Regular expressions */
+const REG_CALC = /^calc\(/i;
+const REG_FN_COLOR = /^color\(/i;
+const REG_LIGHT_DARK = /^light-dark\(/i;
+const REG_MIX = /^color-mix\(/i;
+const REG_VAR = /^var\(/i;
 
 /**
  * Normalizes the percentages for color mixing.
@@ -623,8 +625,7 @@ export const isPossiblyPercentage = (value: string): boolean => {
   if (!isString(value)) {
     return false;
   }
-  const str = value.toLowerCase().trim();
-  return str.endsWith('%') || str.startsWith(FN_CALC) || str.startsWith(FN_VAR);
+  return value.endsWith('%') || REG_CALC.test(value) || REG_VAR.test(value);
 };
 
 /**
@@ -667,13 +668,11 @@ export const parseInnerContentColorItems = (
     if (!color) {
       return null;
     }
-    const loweredColor = color.toLowerCase();
-    if (loweredColor.startsWith(FN_VAR)) {
+    if (REG_VAR.test(color)) {
       pended = true;
       totalPercentage = Number.NaN;
     }
-    const loweredPct = pct.toLowerCase();
-    if (loweredPct.startsWith(FN_CALC) || loweredPct.startsWith(FN_VAR)) {
+    if (REG_CALC.test(pct) || REG_VAR.test(pct)) {
       pended = true;
       totalPercentage = Number.NaN;
     } else if (pct.endsWith('%')) {
@@ -728,8 +727,7 @@ export const parseColorMixInnerContent = (
     return null;
   }
   value = value.trim();
-  const str = value.toLowerCase();
-  if (!str.startsWith(FN_MIX) || !str.endsWith(')')) {
+  if (!REG_MIX.test(value) || !value.endsWith(')')) {
     return null;
   }
   const innerContent = value.slice(10, -1).trim();
@@ -782,23 +780,22 @@ export const parseColorMixInnerContent = (
 
 /**
  * Resolves nested functions recursively.
- * @param colorStr - The color string to resolve.
+ * @param color - The color string to resolve.
  * @param opt - The conversion options.
  * @param resolver - The color resolver function.
  * @returns The resolved color string, or the original string if no nesting is present.
  */
 export const resolveIfNested = (
-  colorStr: string,
+  color: string,
   opt: Options,
   resolver: ColorResolverFn
 ): string => {
-  let current = colorStr;
-  let loweredStr = current.toLowerCase();
+  let current = color;
   while (
-    isString(loweredStr) &&
-    (loweredStr.startsWith(FN_MIX) ||
-      loweredStr.startsWith(FN_VAR) ||
-      loweredStr.startsWith(FN_LIGHT_DARK))
+    isString(current) &&
+    (REG_MIX.test(current) ||
+      REG_VAR.test(current) ||
+      REG_LIGHT_DARK.test(current))
   ) {
     const resolved = resolver(current, {
       ...opt,
@@ -828,7 +825,6 @@ export const resolveIfNested = (
         break;
       }
       current = resolved;
-      loweredStr = current.toLowerCase();
     } else {
       break;
     }
@@ -972,21 +968,20 @@ export const normalizeColorItems = (
 
 /**
  * Processes and standardizes a color value string.
- * @param colorStr - The color string to process.
+ * @param color - The color string to process.
  * @param opt - The conversion options.
  * @returns The processed specified color string.
  */
-export const processColor = (colorStr: string, opt: Options): string => {
-  if (!isString(colorStr)) {
+export const processColor = (color: string, opt: Options): string => {
+  if (!isString(color)) {
     return '';
   }
-  const loweredStr = colorStr.toLowerCase();
-  if (loweredStr.startsWith(FN_MIX) || loweredStr.startsWith(FN_LIGHT_DARK)) {
-    return colorStr;
+  if (REG_MIX.test(color) || REG_LIGHT_DARK.test(color)) {
+    return color;
   }
-  if (loweredStr.startsWith(FN_COLOR)) {
+  if (REG_FN_COLOR.test(color)) {
     const [cs, v1, v2, v3, v4] = parseColorFunc(
-      colorStr,
+      color,
       opt
     ) as SpecifiedColorChannels;
     if (v4 === 1) {
@@ -995,9 +990,9 @@ export const processColor = (colorStr: string, opt: Options): string => {
       return `color(${cs} ${v1} ${v2} ${v3} / ${v4})`;
     }
   }
-  const val = parseColorValue(colorStr, opt);
-  if (Array.isArray(val)) {
-    const [cs, v1, v2, v3, v4] = val;
+  const parsedColor = parseColorValue(color, opt);
+  if (Array.isArray(parsedColor)) {
+    const [cs, v1, v2, v3, v4] = parsedColor;
     if (v4 === 1) {
       if (cs === 'rgb') {
         return `${cs}(${v1}, ${v2}, ${v3})`;
@@ -1010,10 +1005,10 @@ export const processColor = (colorStr: string, opt: Options): string => {
       return `${cs}(${v1} ${v2} ${v3} / ${v4})`;
     }
   }
-  if (!isString(val) || !val) {
+  if (!isString(parsedColor) || !parsedColor) {
     return '';
   }
-  return val as string;
+  return parsedColor as string;
 };
 
 /**

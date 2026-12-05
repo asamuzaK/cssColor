@@ -12,8 +12,6 @@ import { getMaxLength, resolveLengthInPixels, roundToPrecision } from './util';
 
 /* Constants */
 import {
-  FN_CALC,
-  FN_VAR,
   HEX,
   MAX_PCT,
   NUM,
@@ -48,11 +46,13 @@ const CSS_WIDE_KEYWORDS = new Set([
 const OPERATORS = new Set(['+', '-', '*', '/']);
 
 /* Regular expressions */
-const REG_FN_CALC = new RegExp(SYN_FN_CALC, 'i');
-const REG_FN_CALC_NUM = new RegExp(`^calc\\((${NUM})\\)$`, 'i');
-const REG_FN_MATH_START = new RegExp(SYN_FN_MATH_START, 'i');
-const REG_FN_VAR = new RegExp(SYN_FN_VAR, 'i');
-const REG_FN_VAR_START = new RegExp(SYN_FN_VAR_START, 'i');
+const REG_CALC = new RegExp(SYN_FN_CALC, 'i');
+const REG_CALC_NUM = new RegExp(`^calc\\((${NUM})\\)$`, 'i');
+const REG_CALC_START = /^calc\(/i;
+const REG_MATH_START = new RegExp(SYN_FN_MATH_START, 'i');
+const REG_VAR = new RegExp(SYN_FN_VAR, 'i');
+const REG_VAR_FN_NAME = /^var\($/i;
+const REG_VAR_START = new RegExp(SYN_FN_VAR_START, 'i');
 const REG_OPERATOR = /\s[-+*/]\s/;
 
 /**
@@ -779,7 +779,7 @@ export const sortMathFnTerms = (expr: string): string => {
 export const resolveNode = (node: CalcASTNode[], isRoot: boolean): string => {
   const firstItemRaw = node[0];
   const isCommaMathFnNode =
-    isString(firstItemRaw) && REG_FN_MATH_START.test(firstItemRaw);
+    isString(firstItemRaw) && REG_MATH_START.test(firstItemRaw);
   const flatItems: string[] = [];
   for (const item of node) {
     if (Array.isArray(item)) {
@@ -790,8 +790,7 @@ export const resolveNode = (node: CalcASTNode[], isRoot: boolean): string => {
   }
   const hasComma = flatItems.includes(',');
   const firstItem = flatItems[0] ?? '';
-  const isCommaMathFn =
-    isString(firstItem) && REG_FN_MATH_START.test(firstItem);
+  const isCommaMathFn = isString(firstItem) && REG_MATH_START.test(firstItem);
   if (hasComma && isCommaMathFn && flatItems.at(-1) === ')') {
     const fnName = flatItems.shift() as string;
     const fnEnd = flatItems.pop() as string;
@@ -810,13 +809,13 @@ export const resolveNode = (node: CalcASTNode[], isRoot: boolean): string => {
     }
     const resolvedArgs = args.map(argNodes => {
       if (argNodes.length >= TRIA) {
-        const temp = [FN_CALC, ...argNodes, ')'];
+        const temp = ['calc(', ...argNodes, ')'];
         const sorted = sortCalcValues(temp, true);
         const unwrapped = sorted.substring(5, sorted.length - 1);
         return sortMathFnTerms(unwrapped);
       } else if (argNodes.length === 1) {
         const item = argNodes[0];
-        if (isString(item) && item.startsWith(FN_CALC) && item.endsWith(')')) {
+        if (isString(item) && REG_CALC_START.test(item) && item.endsWith(')')) {
           const unwrapped = item.substring(5, item.length - 1);
           return sortMathFnTerms(unwrapped);
         }
@@ -840,7 +839,7 @@ export const resolveNode = (node: CalcASTNode[], isRoot: boolean): string => {
   }
   if (flatItems.length >= TRIA && !hasComma) {
     let serialized = sortCalcValues(flatItems, false);
-    if (REG_FN_VAR_START.test(serialized)) {
+    if (REG_VAR_START.test(serialized)) {
       serialized = calc(serialized, { toCanonicalUnits: true });
     }
     return serialized;
@@ -859,7 +858,7 @@ export const serializeCalc = (value: string, opt: Options = {}): string => {
     throw new TypeError(`${value} is not a string.`);
   }
   const { format = '' } = opt;
-  if (!REG_FN_VAR_START.test(value) || format !== VAL_SPEC) {
+  if (!REG_VAR_START.test(value) || format !== VAL_SPEC) {
     return value;
   }
   const str = value.trim();
@@ -979,7 +978,7 @@ export const parseCalcTokens = (
       case PAREN_OPEN: {
         res.push(value);
         nest++;
-        if (REG_FN_MATH_START.test(value)) {
+        if (REG_MATH_START.test(value)) {
           mathFunc.add(nest);
         }
         break;
@@ -1042,7 +1041,7 @@ export const cssCalc = (value: string, opt: Options = {}): string => {
     return '';
   }
   const { format } = options;
-  if (REG_FN_VAR.test(value)) {
+  if (REG_VAR.test(value)) {
     if (format === VAL_SPEC) {
       return value;
     } else {
@@ -1053,7 +1052,7 @@ export const cssCalc = (value: string, opt: Options = {}): string => {
         return '';
       }
     }
-  } else if (!REG_FN_CALC.test(value)) {
+  } else if (!REG_CALC.test(value)) {
     return value;
   }
   const str = value.trim();
@@ -1074,7 +1073,7 @@ export const cssCalc = (value: string, opt: Options = {}): string => {
   let resolvedValue: string = calc(values.join(''), {
     toCanonicalUnits: true
   });
-  if (REG_FN_VAR_START.test(value)) {
+  if (REG_VAR_START.test(value)) {
     const parsedResolved = parseTerm(resolvedValue);
     if (parsedResolved && parsedResolved.unit !== '') {
       const num = Number(parsedResolved.num);
@@ -1083,7 +1082,7 @@ export const cssCalc = (value: string, opt: Options = {}): string => {
     // Wrap with `calc()`
     if (
       resolvedValue &&
-      !REG_FN_VAR_START.test(resolvedValue) &&
+      !REG_VAR_START.test(resolvedValue) &&
       format === VAL_SPEC
     ) {
       resolvedValue = `calc(${resolvedValue})`;
@@ -1092,8 +1091,8 @@ export const cssCalc = (value: string, opt: Options = {}): string => {
   if (format === VAL_SPEC) {
     if (REG_OPERATOR.test(resolvedValue) && !resolvedValue.includes('NaN')) {
       resolvedValue = serializeCalc(resolvedValue, options);
-    } else if (REG_FN_CALC_NUM.test(resolvedValue)) {
-      const [, val] = resolvedValue.match(REG_FN_CALC_NUM) as MatchedRegExp;
+    } else if (REG_CALC_NUM.test(resolvedValue)) {
+      const [, val] = resolvedValue.match(REG_CALC_NUM) as MatchedRegExp;
       resolvedValue = `calc(${roundToPrecision(Number(val), HEX)})`;
     }
   }
@@ -1130,7 +1129,7 @@ export function resolveCustomProperty(
       break;
     }
     // Nested var()
-    if (value === FN_VAR) {
+    if (REG_VAR_FN_NAME.test(value)) {
       const [, item] = resolveCustomProperty(tokens, opt);
       if (item) {
         items.push(item);
@@ -1159,7 +1158,7 @@ export function resolveCustomProperty(
   let resolvedValue = '';
   for (let item of items) {
     item = item.trim();
-    if (REG_FN_VAR.test(item)) {
+    if (REG_VAR.test(item)) {
       // Recurse resolveVar()
       const resolvedItem = resolveVar(item, opt);
       if (
@@ -1168,7 +1167,7 @@ export function resolveCustomProperty(
       ) {
         resolvedValue = resolvedItem;
       }
-    } else if (REG_FN_CALC.test(item)) {
+    } else if (REG_CALC.test(item)) {
       item = cssCalc(item, opt);
       if (!resolveAsColor || isValidColor(item)) {
         resolvedValue = item;
@@ -1204,7 +1203,7 @@ export function parseVarTokens(
       break;
     }
     const [type = '', value = ''] = token as [TokenType, string];
-    if (value === FN_VAR) {
+    if (REG_VAR_FN_NAME.test(value)) {
       const [, resolvedValue] = resolveCustomProperty(tokens, opt);
       if (!resolvedValue) {
         return null;
@@ -1262,7 +1261,7 @@ export function resolveVar(value: string, opt: Options = {}): string | null {
   if (value.length > maxLength) {
     return null;
   }
-  if (!REG_FN_VAR.test(value) || opt.format === VAL_SPEC) {
+  if (!REG_VAR.test(value) || opt.format === VAL_SPEC) {
     return value;
   }
   const str = value.trim();
@@ -1287,7 +1286,7 @@ export function resolveVar(value: string, opt: Options = {}): string | null {
       setCache(cacheKey, null);
       return null;
     }
-    if (REG_FN_CALC.test(color)) {
+    if (REG_CALC.test(color)) {
       color = cssCalc(color, opt);
     }
     setCache(cacheKey, color);
