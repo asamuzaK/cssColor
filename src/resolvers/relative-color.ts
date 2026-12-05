@@ -8,7 +8,7 @@ import {
   parseComponentValue
 } from '@csstools/css-parser-algorithms';
 import { CSSToken, TokenType, tokenize } from '@csstools/css-tokenizer';
-import { convertColorToRgb } from '../converters/convert-color';
+import { colorToSrgb } from '../converters/convert';
 import {
   ColorChannels,
   MatchedRegExp,
@@ -26,7 +26,6 @@ import {
   DEC,
   HEX,
   MAX_PCT,
-  MAX_RGB,
   NONE,
   OCT,
   SYN_COLOR_TYPE,
@@ -668,12 +667,9 @@ export const formatResolvedColor = (
     if (Number.isNaN(v3)) {
       v3 = 0;
     }
-    let [r, g, b] = convertColorToRgb(
-      `${colorNotation}(${v1} ${v2} ${v3} / ${alpha})`
+    const [r, g, b] = colorToSrgb(
+      `${colorNotation}(${v1} ${v2} ${v3})`
     ) as ColorChannels;
-    r = roundToPrecision(r / MAX_RGB, DEC);
-    g = roundToPrecision(g / MAX_RGB, DEC);
-    b = roundToPrecision(b / MAX_RGB, DEC);
     if (alpha === 1) {
       resolvedValue = `color(srgb ${r} ${g} ${b})`;
     } else {
