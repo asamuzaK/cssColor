@@ -590,6 +590,20 @@ describe('parse color generic', () => {
   });
 });
 
+describe('normalize color channels', () => {
+  const func = util.normalizeColorChannels;
+
+  it('should keep each channel values', () => {
+    const res = func(['srgb', 0.2, 0.4, 0.6, 0.8]);
+    assert.deepEqual(res, ['srgb', 0.2, 0.4, 0.6, 0.8]);
+  });
+
+  it('should convert none to 0 in each channels', () => {
+    const res = func(['srgb', NONE, NONE, NONE, NONE]);
+    assert.deepEqual(res, ['srgb', 0, 0, 0, 0]);
+  });
+});
+
 describe('cache invalid color value', () => {
   const func = util.cacheInvalidColorValue;
 

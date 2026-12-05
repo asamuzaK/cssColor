@@ -12,6 +12,7 @@ import {
 } from '@csstools/css-parser-algorithms';
 import { TokenType, tokenize } from '@csstools/css-tokenizer';
 import {
+  ComputedColorChannels,
   HueArc,
   MatchedRegExp,
   Options,
@@ -558,6 +559,24 @@ export const parseColorGeneric = (value: string): ColorData | null => {
     return null;
   }
   return parsed;
+};
+
+/**
+ * Normalizes specified color channels `none` to 0.
+ * @param channels - The specified color channels
+ * @returns - The normalized color channels
+ */
+export const normalizeColorChannels = (
+  channels: SpecifiedColorChannels
+): ComputedColorChannels => {
+  const [cs, c1, c2, c3, c4] = channels;
+  return [
+    cs,
+    c1 === NONE ? 0 : (c1 as number),
+    c2 === NONE ? 0 : (c2 as number),
+    c3 === NONE ? 0 : (c3 as number),
+    c4 === NONE ? 0 : (c4 as number)
+  ];
 };
 
 /**

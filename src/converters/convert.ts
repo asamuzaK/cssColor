@@ -32,6 +32,7 @@ import { isString } from '../utils/common';
 import { serializeColorValue } from '../utils/serialize';
 import {
   getMaxLength,
+  normalizeColorChannels,
   numberToHexString,
   roundToPrecision
 } from '../utils/util';
@@ -111,14 +112,8 @@ const generateColorConverter = (
       return [...(cached.item as ColorChannels)] as ColorChannels;
     }
     const serialized = serializeColorValue(resolved) as SpecifiedColorChannels;
-    const [cs, c1, c2, c3, alpha] = serialized;
-    const normalizedChannels: ComputedColorChannels = [
-      cs,
-      c1 === NONE ? 0 : (c1 as number),
-      c2 === NONE ? 0 : (c2 as number),
-      c3 === NONE ? 0 : (c3 as number),
-      alpha === NONE ? 0 : (alpha as number)
-    ];
+    const [cs, , , , alpha] = serialized;
+    const normalizedChannels = normalizeColorChannels(serialized);
     if (cs === colorSpace) {
       const [, ...result] = normalizedChannels;
       setCache(cacheKey, result);
