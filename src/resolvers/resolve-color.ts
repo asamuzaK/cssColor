@@ -23,15 +23,13 @@ import {
   resolveInvalidColorValue,
   splitValue
 } from '../utils/util';
-import { resolveColorMix } from './color-mix';
-import { resolveRelativeColor } from './relative-color';
+import { resolveSpecifiedValue } from './specified-value';
 
 /* constants */
 import {
   MAX_RGB,
   SYN_COLOR_TYPE,
   SYN_FN_CALC,
-  SYN_FN_REL,
   SYN_FN_VAR,
   SYN_MIX,
   VAL_COMP,
@@ -50,10 +48,7 @@ const REG_COLOR_MIX = new RegExp(SYN_MIX, 'i');
 const REG_CURRENT = /^currentcolor$/i;
 const REG_CURRENT_PART = /\bcurrentcolor\b/gi;
 const REG_FN_CALC = new RegExp(SYN_FN_CALC, 'i');
-const REG_FN_COLOR = /^color\(/i;
 const REG_FN_LIGHT_DARK = /^light-dark\(/i;
-const REG_FN_MIX = /^color-mix\(/i;
-const REG_FN_REL = new RegExp(SYN_FN_REL, 'i');
 const REG_FN_VAR = new RegExp(SYN_FN_VAR, 'i');
 const REG_NAMED_COLOR = /^[a-z]+$/i;
 const REG_TRANSPARENT = /^transparent$/i;
@@ -225,12 +220,13 @@ export const resolveColor = (
   if (cachedResult !== false) {
     return cachedResult.item as string | null;
   }
+  if (format === VAL_SPEC) {
+    const resolvedValue = resolveSpecifiedValue(value, options);
+    setCache(cacheKey, resolvedValue);
+    return resolvedValue;
+  }
   // var() resolution
   if (REG_FN_VAR.test(value)) {
-    if (format === VAL_SPEC) {
-      setCache(cacheKey, value);
-      return value;
-    }
     const resolved = resolveVar(value, options);
     if (resolved === null) {
       const res = resolveInvalidColorValue(format, nullable, true) as
@@ -242,10 +238,6 @@ export const resolveColor = (
   }
   // currentcolor keyword resolution
   if (REG_CURRENT.test(value)) {
-    if (format === VAL_SPEC) {
-      setCache(cacheKey, value);
-      return value.toLowerCase();
-    }
     if (currentColor) {
       const resolved = resolveColor(currentColor, options);
       if (resolved === null) {
@@ -266,10 +258,6 @@ export const resolveColor = (
   if (REG_TRANSPARENT.test(value)) {
     let res: string | null;
     switch (format) {
-      case VAL_SPEC: {
-        res = value;
-        break;
-      }
       case 'hex': {
         res = null;
         break;
@@ -296,16 +284,6 @@ export const resolveColor = (
       setCache(cacheKey, res);
       return res;
     }
-    if (format === VAL_SPEC) {
-      const lightColor = resolveColor(light, options);
-      const darkColor = resolveColor(dark, options);
-      const res =
-        lightColor && darkColor
-          ? `light-dark(${lightColor}, ${darkColor})`
-          : '';
-      setCache(cacheKey, res);
-      return res;
-    }
     const chosen = colorScheme === 'dark' ? dark : light;
     const resolved = resolveColor(chosen, options);
     setCache(cacheKey, resolved);
@@ -314,50 +292,6 @@ export const resolveColor = (
   // calc() resolution
   if (REG_FN_CALC.test(value)) {
     value = cssCalc(value, options);
-  }
-  // specified value resolution
-  if (format === VAL_SPEC) {
-    let res = '';
-    if (REG_FN_MIX.test(value)) {
-      const mixRes = resolveColorMix(value, options, resolveColor);
-      if (isString(mixRes) && mixRes) {
-        res = mixRes;
-      }
-    } else if (REG_FN_REL.test(value)) {
-      const relRes = resolveRelativeColor(value, options, resolveColor);
-      if (isString(relRes) && relRes) {
-        res = relRes;
-      }
-    } else if (REG_FN_COLOR.test(value)) {
-      const funcRes = resolveColorFunc(value, options);
-      if (Array.isArray(funcRes)) {
-        const [scs, rr, gg, bb, aa] = funcRes as SpecifiedColorChannels;
-        res =
-          aa === 1
-            ? `color(${scs} ${rr} ${gg} ${bb})`
-            : `color(${scs} ${rr} ${gg} ${bb} / ${aa})`;
-      }
-    } else {
-      const rgb = resolveColorValue(value, options);
-      if (Array.isArray(rgb)) {
-        const [scs, rr, gg, bb, aa] = rgb as SpecifiedColorChannels;
-        if (scs === 'rgb') {
-          res =
-            aa === 1
-              ? `${scs}(${rr}, ${gg}, ${bb})`
-              : `${scs}a(${rr}, ${gg}, ${bb}, ${aa})`;
-        } else {
-          res =
-            aa === 1
-              ? `${scs}(${rr} ${gg} ${bb})`
-              : `${scs}(${rr} ${gg} ${bb} / ${aa})`;
-        }
-      } else if (rgb) {
-        res = rgb;
-      }
-    }
-    setCache(cacheKey, res);
-    return res;
   }
   // Replace current color keywords
   if (REG_CURRENT_PART.test(value)) {
