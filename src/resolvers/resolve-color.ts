@@ -356,7 +356,6 @@ export const resolveColor = (
         res = rgb;
       }
     }
-    console.log(value, res);
     setCache(cacheKey, res);
     return res;
   }
