@@ -335,6 +335,20 @@ describe('resolve color', () => {
     assert.strictEqual(func('invalid', { format: 'hexAlpha' }), null);
   });
 
+  it('should return null for unresolved current color', () => {
+    assert.strictEqual(
+      func('color-mix(in srgb, red, currentcolor)', { format: 'hex' }),
+      null
+    );
+    assert.strictEqual(
+      func('color-mix(in srgb, red, currentcolor)', {
+        currentColor: 'invalid',
+        format: 'hex'
+      }),
+      null
+    );
+  });
+
   it('should return cached result on consecutive calls', () => {
     const res1 = func('blue');
     const res2 = func('blue');
@@ -436,7 +450,7 @@ describe('resolve color', () => {
     assert.strictEqual(resHex, null);
   });
 
-  it('should cache and return null when currentColor resolution fails', () => {
+  it('should return null when currentColor resolution fails', () => {
     const opt = { currentColor: 'invalid-color', nullable: true };
 
     const res1 = func('currentcolor', opt);
@@ -444,6 +458,9 @@ describe('resolve color', () => {
 
     const res2 = func('currentcolor', opt);
     assert.isNull(res2);
+
+    const res3 = func('rgb(from currentcolor r g b)', opt);
+    assert.isNull(res3);
   });
 
   it('should resolve currentcolor using various currentColor options', () => {
