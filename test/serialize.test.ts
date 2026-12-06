@@ -56,6 +56,19 @@ describe('serialize HSL', () => {
     assert.deepEqual(func(parsedBlue), ['rgb', 0, 0, 255, 1]);
   });
 
+  it('should serialize HSL color data to srgb channels', () => {
+    const parsedRed = parseColorGeneric('color-mix(in hsl, hsl(0 100% 50%))');
+    assert.deepEqual(func(parsedRed), ['srgb', 1, 0, 0, 1]);
+    const parsedGreen = parseColorGeneric(
+      'color-mix(in hsl, hsl(120 100% 50% / 0.5))'
+    );
+    assert.deepEqual(func(parsedGreen), ['srgb', 0, 1, 0, 0.5]);
+    const parsedBlue = parseColorGeneric(
+      'color-mix(in hsl, hsl(240 100% 50%))'
+    );
+    assert.deepEqual(func(parsedBlue), ['srgb', 0, 0, 1, 1]);
+  });
+
   it('should clamp out-of-range saturation and lightness values', () => {
     const parsed = parseColorGeneric('hsl(0 150% 120%)');
     assert.deepEqual(func(parsed), ['rgb', 255, 255, 255, 1]);
@@ -86,7 +99,7 @@ describe('serialize HSL', () => {
     ]);
   });
 
-  it('should handle c3 none preservation and rounding in serializeHsl when preserveNone is true', () => {
+  it('should handle none preservation and rounding in serializeHsl when preserveNone is true', () => {
     const parsedNoneC3 = parseColorGeneric('hsl(120 100% none)');
     assert.deepEqual(func(parsedNoneC3), ['hsl', 120, 100, NONE, 1]);
     const parsedNoneC3Mix = parseColorGeneric('hsl(120 100% none)');
@@ -122,9 +135,26 @@ describe('serialize HWB', () => {
     assert.deepEqual(func(parsedTinted), ['rgb', 51, 51, 204, 1]);
   });
 
+  it('should serialize HWB color data to srgb channels', () => {
+    const parsedRed = parseColorGeneric('color-mix(in hwb, hwb(0 0% 0%))');
+    assert.deepEqual(func(parsedRed), ['srgb', 1, 0, 0, 1]);
+    const parsedGreen = parseColorGeneric(
+      'color-mix(in hwb, hwb(120 0% 0% / 0.5))'
+    );
+    assert.deepEqual(func(parsedGreen), ['srgb', 0, 1, 0, 0.5]);
+    const parsedTinted = parseColorGeneric(
+      'color-mix(in hwb, hwb(240 20% 20%))'
+    );
+    assert.deepEqual(func(parsedTinted), ['srgb', 0.2, 0.2, 0.8, 1]);
+  });
+
   it('should handle achromatic colors when whiteness + blackness >= 100%', () => {
     const parsedGray = parseColorGeneric('hwb(120 60% 60%)');
     assert.deepEqual(func(parsedGray), ['rgb', 128, 128, 128, 1]);
+    const parsedGrayMix = parseColorGeneric(
+      'color-mix(in hwb, hwb(120 60% 60%))'
+    );
+    assert.deepEqual(func(parsedGrayMix), ['srgb', 0.5, 0.5, 0.5, 1]);
     const parsedWhite = parseColorGeneric('hwb(0 100% 0%)');
     assert.deepEqual(func(parsedWhite), ['rgb', 255, 255, 255, 1]);
     const parsedBlack = parseColorGeneric('hwb(0 0% 100%)');
@@ -329,6 +359,16 @@ describe('serialize color value', () => {
       1,
       0,
       0.501961,
+      1
+    ]);
+  });
+
+  it('should serialize rgb to srgb when isRelative is true', () => {
+    assert.deepEqual(func('rgb(from rebeccapurple r g b)'), [
+      'srgb',
+      0.4,
+      0.2,
+      0.6,
       1
     ]);
   });

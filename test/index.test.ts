@@ -20,7 +20,11 @@ describe('resolve CSS color', () => {
     const res = func(
       'color-mix(in oklab, rgb(255 0 0), color(srgb 0 0.5 0 / 0.5))'
     );
-    assert.strictEqual(res, 'oklab(0.5914 0.103273 0.119688 / 0.75)', 'result');
+    assert.strictEqual(
+      res,
+      'oklab(0.591399 0.103273 0.119688 / 0.75)',
+      'result'
+    );
   });
 
   it('should get value', () => {
@@ -66,7 +70,7 @@ describe('resolve CSS color', () => {
 
   it('should resolve color-mix with multi colors', () => {
     const res = func('color-mix(red, green, blue)');
-    assert.strictEqual(res, 'oklab(0.533241 0.0173682 -0.026002)', 'result');
+    assert.strictEqual(res, 'oklab(0.53324 0.0173679 -0.026002)', 'result');
   });
 
   it('should resolve color-mix with multi colors', () => {
@@ -97,14 +101,14 @@ describe('resolve CSS color', () => {
 
   it('should resolve color-mix in hsl in srgb color space', () => {
     const res = func('color-mix(in hsl, red, green)');
-    assert.strictEqual(res, 'color(srgb 0.752941 0.752941 0)', 'result');
+    assert.strictEqual(res, 'color(srgb 0.75098 0.75098 0)', 'result');
   });
 
   it('should resolve color-mix in hsl with default hew arc', () => {
     const res = func(
       'color-mix(in hsl, hsl(50deg 50% 50%), hsl(330deg 50% 50%))'
     );
-    assert.strictEqual(res, 'color(srgb 0.74902 0.333333 0.250196)', 'result');
+    assert.strictEqual(res, 'color(srgb 0.75 0.333333 0.25)', 'result');
   });
 });
 

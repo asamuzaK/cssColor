@@ -18,12 +18,17 @@ import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
 import { cssCalc, resolveVar } from '../utils/css-calc-var';
 import { serializeColorValue } from '../utils/serialize';
-import { resolveInvalidColorValue, splitValue } from '../utils/util';
+import {
+  normalizeColorChannels,
+  resolveInvalidColorValue,
+  splitValue
+} from '../utils/util';
 import { resolveColorMix } from './color-mix';
 import { resolveRelativeColor } from './relative-color';
 
 /* constants */
 import {
+  MAX_RGB,
   SYN_COLOR_TYPE,
   SYN_FN_CALC,
   SYN_FN_REL,
@@ -43,6 +48,7 @@ const REG_COLOR_FUNC_NAMES =
   /^(?:(?:ok)?l(?:ab|ch)|color(?:-mix)?|hsla?|hwb|rgba?|var)\(/i;
 const REG_COLOR_MIX = new RegExp(SYN_MIX, 'i');
 const REG_CURRENT = /^currentcolor$/i;
+const REG_CURRENT_PART = /\bcurrentcolor\b/gi;
 const REG_FN_CALC = new RegExp(SYN_FN_CALC, 'i');
 const REG_FN_COLOR = /^color\(/i;
 const REG_FN_LIGHT_DARK = /^light-dark\(/i;
@@ -51,6 +57,7 @@ const REG_FN_REL = new RegExp(SYN_FN_REL, 'i');
 const REG_FN_VAR = new RegExp(SYN_FN_VAR, 'i');
 const REG_NAMED_COLOR = /^[a-z]+$/i;
 const REG_TRANSPARENT = /^transparent$/i;
+const REG_TRANSPARENT_PART = /\btransparent\b/i;
 
 /**
  * Resolves a CSS color value into its color channel representation.
@@ -197,12 +204,14 @@ export const resolveColor = (
     throw new TypeError(`${value} is not a string.`);
   }
   value = value.trim();
-  const {
-    colorScheme = 'normal',
-    currentColor = '',
-    format = VAL_COMP,
-    nullable = false
-  } = opt;
+  const options = {
+    ...opt,
+    colorScheme: opt.colorScheme ?? 'normal',
+    currentColor: opt.currentColor ?? '',
+    format: opt.format ?? VAL_COMP,
+    nullable: opt.nullable ?? false
+  };
+  const { colorScheme, currentColor, format, nullable } = options;
   if (isString(currentColor) && /currentcolor/i.test(currentColor)) {
     throw new SyntaxError(
       `Unexpected currentcolor keyword in ${currentColor}.`
@@ -210,81 +219,50 @@ export const resolveColor = (
   }
   const cacheKey: string = createCacheKey(
     { namespace: NAMESPACE, name: 'resolve', value },
-    opt
+    options
   );
   const cachedResult = getCache(cacheKey);
   if (cachedResult !== false) {
     return cachedResult.item as string | null;
   }
-  // 1. var() resolution
+  // var() resolution
   if (REG_FN_VAR.test(value)) {
     if (format === VAL_SPEC) {
       setCache(cacheKey, value);
       return value;
     }
-    const resolvedVar = resolveVar(value, opt);
-    if (resolvedVar === null) {
+    const resolved = resolveVar(value, options);
+    if (resolved === null) {
       const res = resolveInvalidColorValue(format, nullable, true) as
         string | null;
       setCache(cacheKey, res);
       return res;
     }
-    value = resolvedVar;
+    value = resolved;
   }
-  if (opt.format !== format) {
-    opt.format = format;
-  }
-  // 2. light-dark() resolution
-  if (REG_FN_LIGHT_DARK.test(value) && value.endsWith(')')) {
-    const colorParts = value.replace(REG_FN_LIGHT_DARK, '').replace(/\)$/, '');
-    const [light = '', dark = ''] = splitValue(colorParts, { delimiter: ',' });
-    // Invalid light-dark
-    if (!light || !dark) {
-      const res = resolveInvalidColorValue(format, nullable, true) as
-        string | null;
-      setCache(cacheKey, res);
-      return res;
-    }
+  // currentcolor keyword resolution
+  if (REG_CURRENT.test(value)) {
     if (format === VAL_SPEC) {
-      const lightColor = resolveColor(light, opt);
-      const darkColor = resolveColor(dark, opt);
-      const res =
-        lightColor && darkColor
-          ? `light-dark(${lightColor}, ${darkColor})`
-          : '';
-      setCache(cacheKey, res);
-      return res;
+      setCache(cacheKey, value);
+      return value.toLowerCase();
     }
-    const chosen = colorScheme === 'dark' ? dark : light;
-    const resolved = resolveColor(chosen, opt);
-    setCache(cacheKey, resolved);
-    return resolved;
-  }
-  // 3. Relative Color resolution
-  if (REG_FN_REL.test(value)) {
-    const resolvedRel = resolveRelativeColor(value, opt, resolveColor);
-    if (resolvedRel === null) {
-      const res = resolveInvalidColorValue(format, nullable, true) as
-        string | null;
-      setCache(cacheKey, res);
-      return res;
+    if (currentColor) {
+      const resolved = resolveColor(currentColor, options);
+      if (resolved === null) {
+        const res = resolveInvalidColorValue(format, nullable, true) as
+          string | null;
+        setCache(cacheKey, res);
+        return res;
+      }
+      setCache(cacheKey, resolved);
+      return resolved;
     }
-    if (format === VAL_SPEC) {
-      setCache(cacheKey, resolvedRel);
-      return resolvedRel;
-    }
-    value = resolvedRel;
+    const res = resolveInvalidColorValue(format, nullable, true) as
+      string | null;
+    setCache(cacheKey, res);
+    return res;
   }
-  // 4. calc() resolution
-  if (REG_FN_CALC.test(value)) {
-    value = cssCalc(value, opt);
-  }
-  // 5. Keyword & Color-space resolution
-  let cs = '';
-  let r = NaN;
-  let g = NaN;
-  let b = NaN;
-  let alpha = NaN;
+  // transparent keyword resolution
   if (REG_TRANSPARENT.test(value)) {
     let res: string | null;
     switch (format) {
@@ -307,42 +285,51 @@ export const resolveColor = (
     setCache(cacheKey, res);
     return res;
   }
-  if (REG_CURRENT.test(value)) {
-    if (format === VAL_SPEC) {
-      setCache(cacheKey, value);
-      return value.toLowerCase();
-    }
-    if (currentColor) {
-      let resolvedCurrent;
-      if (REG_FN_MIX.test(currentColor)) {
-        resolvedCurrent = resolveColorMix(currentColor, opt, resolveColor);
-      } else if (REG_FN_COLOR.test(currentColor)) {
-        resolvedCurrent = resolveColorFunc(currentColor, opt);
-      } else {
-        resolvedCurrent = resolveColorValue(currentColor, opt);
-      }
-      if (resolvedCurrent === null) {
-        const res = resolveInvalidColorValue(format, nullable, true) as
-          string | null;
-        setCache(cacheKey, res);
-        return res;
-      }
-      [cs, r, g, b, alpha] = resolvedCurrent as ComputedColorChannels;
-    } else {
+  // light-dark() resolution
+  if (REG_FN_LIGHT_DARK.test(value) && value.endsWith(')')) {
+    const colorParts = value.replace(REG_FN_LIGHT_DARK, '').replace(/\)$/, '');
+    const [light, dark] = splitValue(colorParts, { delimiter: ',' });
+    // Invalid light-dark()
+    if (!light || !isString(light) || !dark || !isString(dark)) {
       const res = resolveInvalidColorValue(format, nullable, true) as
         string | null;
       setCache(cacheKey, res);
       return res;
     }
-  } else if (format === VAL_SPEC) {
+    if (format === VAL_SPEC) {
+      const lightColor = resolveColor(light, options);
+      const darkColor = resolveColor(dark, options);
+      const res =
+        lightColor && darkColor
+          ? `light-dark(${lightColor}, ${darkColor})`
+          : '';
+      setCache(cacheKey, res);
+      return res;
+    }
+    const chosen = colorScheme === 'dark' ? dark : light;
+    const resolved = resolveColor(chosen, options);
+    setCache(cacheKey, resolved);
+    return resolved;
+  }
+  // calc() resolution
+  if (REG_FN_CALC.test(value)) {
+    value = cssCalc(value, options);
+  }
+  // specified value resolution
+  if (format === VAL_SPEC) {
     let res = '';
     if (REG_FN_MIX.test(value)) {
-      const mixRes = resolveColorMix(value, opt, resolveColor);
+      const mixRes = resolveColorMix(value, options, resolveColor);
       if (isString(mixRes) && mixRes) {
         res = mixRes;
       }
+    } else if (REG_FN_REL.test(value)) {
+      const relRes = resolveRelativeColor(value, options, resolveColor);
+      if (isString(relRes) && relRes) {
+        res = relRes;
+      }
     } else if (REG_FN_COLOR.test(value)) {
-      const funcRes = resolveColorFunc(value, opt);
+      const funcRes = resolveColorFunc(value, options);
       if (Array.isArray(funcRes)) {
         const [scs, rr, gg, bb, aa] = funcRes as SpecifiedColorChannels;
         res =
@@ -351,7 +338,7 @@ export const resolveColor = (
             : `color(${scs} ${rr} ${gg} ${bb} / ${aa})`;
       }
     } else {
-      const rgb = resolveColorValue(value, opt);
+      const rgb = resolveColorValue(value, options);
       if (Array.isArray(rgb)) {
         const [scs, rr, gg, bb, aa] = rgb as SpecifiedColorChannels;
         if (scs === 'rgb') {
@@ -369,58 +356,79 @@ export const resolveColor = (
         res = rgb;
       }
     }
+    console.log(value, res);
     setCache(cacheKey, res);
     return res;
-  } else if (REG_FN_MIX.test(value)) {
-    if (currentColor) {
-      value = value.replace(/currentcolor/gi, currentColor);
-    }
-    value = value.replace(/transparent/gi, RGB_TRANSPARENT);
-    const resolvedMix = resolveColorMix(value, opt, resolveColor);
-    if (resolvedMix === null) {
-      setCache(cacheKey, null);
-      return null;
-    }
-    [cs, r, g, b, alpha] = resolvedMix as ComputedColorChannels;
-  } else if (REG_FN_COLOR.test(value)) {
-    const resolvedFunc = resolveColorFunc(value, opt);
-    if (resolvedFunc === null) {
-      setCache(cacheKey, null);
-      return null;
-    }
-    [cs, r, g, b, alpha] = resolvedFunc as ComputedColorChannels;
-  } else {
-    const resolvedVal = resolveColorValue(value, opt);
-    if (resolvedVal === null) {
-      setCache(cacheKey, null);
-      return null;
-    }
-    [cs, r, g, b, alpha] = resolvedVal as ComputedColorChannels;
   }
-  // 6. Format Finalization
+  // Replace current color keywords
+  if (REG_CURRENT_PART.test(value)) {
+    if (!currentColor) {
+      const res = resolveInvalidColorValue(format, nullable, true) as
+        string | null;
+      setCache(cacheKey, res);
+      return res;
+    }
+    const resolved = resolveColor(currentColor, {
+      ...options,
+      format: VAL_COMP,
+      nullable: true
+    });
+    if (!resolved) {
+      const res = resolveInvalidColorValue(format, nullable, true) as
+        string | null;
+      setCache(cacheKey, res);
+      return res;
+    }
+    value = value.replace(REG_CURRENT_PART, resolved);
+  }
+  // Replace transparent keywords
+  if (REG_TRANSPARENT_PART.test(value)) {
+    value = value.replace(REG_TRANSPARENT_PART, RGB_TRANSPARENT);
+  }
+  const serializedValue = serializeColorValue(value, options);
+  if (!serializedValue) {
+    const res = resolveInvalidColorValue(format, nullable, true) as
+      string | null;
+    setCache(cacheKey, res);
+    return res;
+  }
+  // Format finalization
   let finalRes: string | null = '';
   switch (format) {
     case 'hex':
     case 'hexAlpha': {
-      finalRes = convertRgbToHex([r, g, b, format === 'hex' ? 1 : alpha]);
+      const [cs, c1, c2, c3, alpha] = normalizeColorChannels(
+        serializedValue as SpecifiedColorChannels
+      );
+      if (cs === 'srgb') {
+        finalRes = convertRgbToHex([
+          c1 * MAX_RGB,
+          c2 * MAX_RGB,
+          c3 * MAX_RGB,
+          format === 'hex' ? 1 : alpha
+        ]);
+      } else {
+        finalRes = convertRgbToHex([c1, c2, c3, format === 'hex' ? 1 : alpha]);
+      }
       break;
     }
     default: {
+      const [cs, c1, c2, c3, alpha] = serializedValue as SpecifiedColorChannels;
       if (cs === 'rgb') {
         finalRes =
           alpha === 1
-            ? `${cs}(${r}, ${g}, ${b})`
-            : `${cs}a(${r}, ${g}, ${b}, ${alpha})`;
+            ? `${cs}(${c1}, ${c2}, ${c3})`
+            : `${cs}a(${c1}, ${c2}, ${c3}, ${alpha})`;
       } else if (['lab', 'lch', 'oklab', 'oklch'].includes(cs)) {
         finalRes =
           alpha === 1
-            ? `${cs}(${r} ${g} ${b})`
-            : `${cs}(${r} ${g} ${b} / ${alpha})`;
+            ? `${cs}(${c1} ${c2} ${c3})`
+            : `${cs}(${c1} ${c2} ${c3} / ${alpha})`;
       } else {
         finalRes =
           alpha === 1
-            ? `color(${cs} ${r} ${g} ${b})`
-            : `color(${cs} ${r} ${g} ${b} / ${alpha})`;
+            ? `color(${cs} ${c1} ${c2} ${c3})`
+            : `color(${cs} ${c1} ${c2} ${c3} / ${alpha})`;
       }
     }
   }
