@@ -143,13 +143,10 @@ describe('pre process', () => {
 
   it('should get value', () => {
     const res = func('color-mix(in oklab, red, green)');
-    assert.strictEqual(res, 'oklab(0.573854 0.0422803 0.116761)', 'result');
+    assert.strictEqual(res, 'oklab(0.573854 0.0422804 0.116761)', 'result');
 
     const res2 = func('color-mix(in oklab, red, green)');
-    assert.strictEqual(res2, 'oklab(0.573854 0.0422803 0.116761)', 'result');
-
-    const res3 = func('color-mix(in oklab, red, green)');
-    assert.strictEqual(res3, 'oklab(0.573854 0.0422803 0.116761)', 'result');
+    assert.strictEqual(res2, 'oklab(0.573854 0.0422804 0.116761)', 'result');
   });
 
   it('should get null', () => {
