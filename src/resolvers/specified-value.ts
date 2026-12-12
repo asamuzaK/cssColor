@@ -160,7 +160,6 @@ export const resolveSpecifiedValue = (
   if (cachedResult !== false) {
     return cachedResult.item as string;
   }
-  const tokens = tokenize({ css: value });
   // var() resolution
   if (REG_FN_VAR.test(value)) {
     const resolvedValue = resolveVar(value, options);
@@ -191,6 +190,7 @@ export const resolveSpecifiedValue = (
   }
   // calc() resolution
   if (REG_FN_CALC.test(value)) {
+    const tokens = tokenize({ css: value });
     value = resolveCalcFromTokens(tokens, options);
   }
   // resolve specified value
