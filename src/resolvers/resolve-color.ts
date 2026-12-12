@@ -12,6 +12,7 @@ import {
   ComputedColorChannels,
   Options,
   SpecifiedColorChannels,
+  SplitValueOptions,
   TriColorChannels
 } from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
@@ -276,7 +277,9 @@ export const resolveColor = (
   // light-dark() resolution
   if (REG_FN_LIGHT_DARK.test(value) && value.endsWith(')')) {
     const colorParts = value.replace(REG_FN_LIGHT_DARK, '').replace(/\)$/, '');
-    const [light, dark] = splitValue(colorParts, { delimiter: ',' });
+    const [light, dark] = splitValue(colorParts, {
+      delimiter: ','
+    } as SplitValueOptions);
     // Invalid light-dark()
     if (!light || !isString(light) || !dark || !isString(dark)) {
       const res = resolveInvalidColorValue(format, nullable, true) as

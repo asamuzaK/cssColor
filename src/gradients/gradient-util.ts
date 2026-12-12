@@ -4,7 +4,11 @@
 
 import { TokenType, tokenize } from '@csstools/css-tokenizer';
 import { isValidColor, resolveColor } from '../resolvers/resolve-color';
-import { Options, ValidateGradientLine, ValidateColorStops } from '../typedef';
+import {
+  UserOptions,
+  ValidateGradientLine,
+  ValidateColorStops
+} from '../typedef';
 import { isString } from '../utils/common';
 import { cssCalc } from '../utils/css-calc-var';
 import { isLengthPercentageCalculation } from '../utils/length-percentage';
@@ -332,7 +336,7 @@ export const isValidPosition = (value: string, isConic: boolean): boolean => {
 export const validateColorStopList = (
   list: string[],
   type: string,
-  opt: Options = {}
+  opt: UserOptions = {}
 ): ValidateColorStops => {
   if (!Array.isArray(list) || list.length <= 1) {
     return { colorStops: list, valid: false };

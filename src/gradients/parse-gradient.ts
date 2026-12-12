@@ -8,7 +8,13 @@ import {
 } from '@csstools/css-parser-algorithms';
 import { tokenize } from '@csstools/css-tokenizer';
 import { isValidColor } from '../resolvers/resolve-color';
-import { ColorStopList, Gradient, GradientType, Options } from '../typedef';
+import {
+  ColorStopList,
+  Gradient,
+  GradientType,
+  SplitValueOptions,
+  UserOptions
+} from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
 import { splitValue } from '../utils/util';
@@ -37,15 +43,18 @@ const IS_GRADIENT = new RegExp(`^${GRADIENT}$`, 'i');
  */
 export const parseGradient = (
   value: string,
-  opt: Options = {}
+  opt: UserOptions = {}
 ): Gradient | null => {
   if (!isString(value)) {
     return null;
   }
   const trimmedValue = value.trim();
+  const options: UserOptions = {
+    ...opt
+  };
   const cacheKey: string = createCacheKey(
     { namespace: NAMESPACE, name: 'parseGradient', value: trimmedValue },
-    opt
+    options
   );
   const cachedResult = getCache(cacheKey);
   if (cachedResult !== false) {
@@ -70,7 +79,7 @@ export const parseGradient = (
     const [lineOrColorStop, ...itemList] = splitValue(gradValue, {
       delimiter: ',',
       preserveComment: true
-    });
+    } as SplitValueOptions);
     if (!lineOrColorStop) {
       setCache(cacheKey, null);
       return null;
@@ -78,7 +87,11 @@ export const parseGradient = (
     const [firstPart] = splitColorStop(lineOrColorStop);
     if (firstPart && isValidColor(splitValue(firstPart).join(' '), COLOR_OPT)) {
       itemList.unshift(lineOrColorStop);
-      const { colorStops, valid } = validateColorStopList(itemList, type, opt);
+      const { colorStops, valid } = validateColorStopList(
+        itemList,
+        type,
+        options
+      );
       if (valid) {
         const res: Gradient = {
           value: trimmedValue,
@@ -96,7 +109,7 @@ export const parseGradient = (
       const { colorStops, valid: validColorStops } = validateColorStopList(
         itemList,
         type,
-        opt
+        options
       );
       if (validLine && validColorStops) {
         const res: Gradient = {

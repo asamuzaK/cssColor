@@ -2,7 +2,7 @@
  * CSS color resolution utilities.
  */
 
-import { Options } from '../typedef';
+import { Options, UserOptions } from '../typedef';
 import { isValidColor, resolveColor } from './resolve-color';
 
 /**
@@ -11,8 +11,11 @@ import { isValidColor, resolveColor } from './resolve-color';
  * @param opt - The resolution options.
  * @returns The resolved color string, or null if resolution fails.
  */
-export const resolve = (value: string, opt: Options = {}): string | null => {
-  const options = {
+export const resolve = (
+  value: string,
+  opt: UserOptions = {}
+): string | null => {
+  const options: Options = {
     ...opt
   };
   return resolveColor(value, options);
@@ -24,8 +27,8 @@ export const resolve = (value: string, opt: Options = {}): string | null => {
  * @param opt - The resolution options.
  * @returns True if the value is a valid color, otherwise false.
  */
-export const isColor = (value: unknown, opt: Options = {}): boolean => {
-  const options = {
+export const isColor = (value: unknown, opt: UserOptions = {}): boolean => {
+  const options: Options = {
     ...opt,
     nullable: true
   };

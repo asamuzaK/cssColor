@@ -2,7 +2,7 @@
  * CSS specified color value resolutionutilities.
  */
 
-import { Options, SpecifiedColorChannels } from '../typedef';
+import { Options, SpecifiedColorChannels, SplitValueOptions } from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
 import { cssCalc, resolveVar } from '../utils/css-calc-var';
@@ -172,7 +172,9 @@ export const resolveSpecifiedValue = (
   // light-dark() resolution
   if (REG_FN_LIGHT_DARK.test(value) && value.endsWith(')')) {
     const colorParts = value.replace(REG_FN_LIGHT_DARK, '').replace(/\)$/, '');
-    const [light, dark] = splitValue(colorParts, { delimiter: ',' });
+    const [light, dark] = splitValue(colorParts, {
+      delimiter: ','
+    } as SplitValueOptions);
     // Invalid light-dark()
     if (!light || !isString(light) || !dark || !isString(dark)) {
       setCache(cacheKey, '');

@@ -89,19 +89,20 @@ const isGradient = utils.isGradient(
 Resolves a CSS color string into its computed or specified value. System colors are not supported.
 
 - **`color`** `<string>`: The CSS color value to resolve.
-- **`opt`** `<object>` _(optional)_:
-  - `opt.currentColor`: Color to use for the `currentcolor` keyword.
-  - `opt.customProperty`: Object containing `--` prefixed keys and their values, or a `callback(propertyName)` function to dynamically resolve CSS variables.
-  - `opt.dimension`: Object mapping units (e.g., `em`, `rem`, `vw`) to pixel numbers, or a `callback(unit)` function for dynamic length resolution.
-  - `opt.format`: Output format. Options: `computedValue` (default), `specifiedValue`, `hex`, `hexAlpha`.
-  - `opt.colorScheme`: `normal` (default), `light`, or `dark` (useful for `light-dark()` resolution).
+- **`opt`** `<UserOptions>` _(optional)_:
+  - `opt.colorScheme` `<string>`: Preferred color scheme context, such as `'normal'` (default), `'light'`, or `'dark'` (useful for `light-dark()` resolution).
+  - `opt.currentColor` `<string>`: Fallback color value used for the `currentColor` keyword.
+  - `opt.customProperty` `<CustomPropertyMap>`: Object mapping `--` prefixed property names to string values or resolver functions, or a `callback(key)` function to dynamically resolve CSS variables.
+  - `opt.dimension` `<DimensionMap>`: Object mapping CSS length units (e.g., `em`, `rem`, `vh`, `vw`) to pixel numbers or resolver functions, or a `callback(key)` function for dynamic length resolution.
+  - `opt.format` `<UserColorFormat>`: Desired output color format. Options: `'computedValue'` (default), `'specifiedValue'`, `'hex'`, `'hexAlpha'`.
+  - `opt.maxLength` `<number>`: Maximum character length limit for the input and/or output string.
 
 ### `resolveGradient(gradient, opt?)`
 
 Resolves a CSS gradient string (e.g., `linear-gradient`, `radial-gradient`, `conic-gradient`) into its resolved form.
 
 - **`gradient`** `<string>`: The CSS gradient string to resolve.
-- **`opt`** `<object>` _(optional)_: Same options as `resolve`.
+- **`opt`** `<UserOptions>` _(optional)_: Same options as `resolve`.
 
 ### `convert`
 

@@ -72,12 +72,6 @@ describe('split value', () => {
     assert.throws(() => func(123 as any), TypeError);
   });
 
-  it('should return empty array if value exceeds max length', () => {
-    const value = 'a'.repeat(11);
-    const res = func(value, { maxLength: 10 });
-    assert.deepEqual(res, []);
-  });
-
   it('should return empty array if value exceeds extended max length', () => {
     const value = 'a'.repeat(MAX_LENGTH_EXTEND + 1);
     const res = func(value);

@@ -2,7 +2,7 @@
  * CSS gradient resolution and validation utilities.
  */
 
-import { Options } from '../typedef';
+import { UserOptions } from '../typedef';
 import { getMaxLength } from '../utils/util';
 import { parseGradient } from './parse-gradient';
 
@@ -15,8 +15,11 @@ import { NONE, VAL_SPEC } from '../utils/constant';
  * @param [opt] - The conversion options.
  * @returns The resolved gradient string, or a fallback value based on options.
  */
-export const resolveGradient = (value: string, opt: Options = {}): string => {
-  const options = {
+export const resolveGradient = (
+  value: string,
+  opt: UserOptions = {}
+): string => {
+  const options: UserOptions = {
     ...opt
   };
   const maxLength = getMaxLength(options);
@@ -39,9 +42,9 @@ export const resolveGradient = (value: string, opt: Options = {}): string => {
  * @param [opt] - The validation options.
  * @returns True if the value is a valid CSS gradient, otherwise false.
  */
-export const isGradient = (value: string, opt: Options = {}): boolean => {
+export const isGradient = (value: string, opt: UserOptions = {}): boolean => {
   const options = {
     ...opt
-  };
+  } as UserOptions;
   return !!parseGradient(value, options);
 };

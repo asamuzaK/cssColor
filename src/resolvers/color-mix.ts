@@ -31,6 +31,7 @@ import {
   NumStrColorChannels,
   Options,
   SpecifiedColorChannels,
+  SplitValueOptions,
   TriColorChannels
 } from '../typedef';
 import {
@@ -748,7 +749,7 @@ export const parseColorMixInnerContent = (
   }
   const [firstItem, ...restItems] = splitValue(innerContent, {
     delimiter: ','
-  }).map(s => s.trim());
+  } as SplitValueOptions).map(s => s.trim());
   const colors = [];
   let totalPercentage = 0;
   const parsedColorSpace = parseColorSpace(firstItem as string);

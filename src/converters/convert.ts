@@ -26,7 +26,8 @@ import {
   Options,
   SpecifiedColorChannels,
   TransformColorFn,
-  TriColorChannels
+  TriColorChannels,
+  UserOptions
 } from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
@@ -92,11 +93,11 @@ const generateColorConverter = (
   transformFn: TransformColorFn,
   transformOpt: Options = {}
 ) => {
-  return (value: string, opt: Options = {}): ColorChannels => {
+  return (value: string, opt: UserOptions = {}): ColorChannels => {
     if (!isString(value)) {
       throw new TypeError(`${value} is not a string.`);
     }
-    const options = {
+    const options: Options = {
       ...opt
     };
     const { d50 = false, round = false } = transformOpt;
@@ -159,11 +160,14 @@ const generateColorConverter = (
  * @param [opt.alpha] - Whether to enable the alpha channel in the output.
  * @returns The hexadecimal color string (#rrggbb | #rrggbbaa), or null if invalid.
  */
-export const colorToHex = (value: string, opt: Options = {}): string | null => {
+export const colorToHex = (
+  value: string,
+  opt: UserOptions = {}
+): string | null => {
   if (!isString(value)) {
     throw new TypeError(`${value} is not a string.`);
   }
-  const options = {
+  const options: Options = {
     ...opt
   };
   const resolved = preProcess(value, options);
@@ -196,11 +200,14 @@ export const colorToHex = (value: string, opt: Options = {}): string | null => {
  * @param [opt] - The conversion options.
  * @returns The color channels array: [x, y, z, alpha].
  */
-export const colorToXyz = (value: string, opt: Options = {}): ColorChannels => {
+export const colorToXyz = (
+  value: string,
+  opt: UserOptions = {}
+): ColorChannels => {
   if (!isString(value)) {
     throw new TypeError(`${value} is not a string.`);
   }
-  const options = {
+  const options: Options = {
     ...opt
   };
   const resolved = preProcess(value, options);
@@ -234,7 +241,7 @@ export const colorToXyz = (value: string, opt: Options = {}): ColorChannels => {
  */
 export const colorToXyzD50 = (
   value: string,
-  opt: Options = {}
+  opt: UserOptions = {}
 ): ColorChannels => {
   const options = {
     ...opt,

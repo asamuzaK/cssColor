@@ -90,6 +90,15 @@ export interface CalculationState {
 type CustomPropertyResolver = string | ((key: string) => string | undefined);
 
 /**
+ * Custom property lookup map or callback handler.
+ */
+interface CustomPropertyMap {
+  [key: string]: CustomPropertyResolver | undefined;
+  /** Custom property resolver callback function. */
+  callback?: (key: string) => string | undefined;
+}
+
+/**
  * Dimension resolver value or callback function.
  */
 type DimensionResolver = number | ((key: string) => number | undefined);
@@ -112,45 +121,56 @@ interface DimensionMap {
 }
 
 /**
- * Custom property lookup map or callback handler.
+ * Split value configuration.
  */
-interface CustomPropertyMap {
-  [key: string]: CustomPropertyResolver | undefined;
-  /** Custom property resolver callback function. */
-  callback?: (key: string) => string | undefined;
+export interface SplitValueOptions {
+  /** Delimiter string used for separating channel values. */
+  delimiter?: string;
+  /** Retains comment nodes during parsing. */
+  preserveComment?: boolean;
 }
 
 /**
- * Configuration options for color parsing and resolution.
+ * User-selectable output color formats.
  */
-export interface Options {
-  /** Forces alpha channel output. */
-  alpha?: boolean;
+type UserColorFormat = 'hex' | 'hexAlpha' | 'computedValue' | 'specifiedValue';
+
+/**
+ * User-configurable options for color parsing and resolution.
+ */
+export interface UserOptions {
   /** Preferred color scheme context (e.g., 'light' or 'dark'). */
   colorScheme?: string;
-  /** Target color space for output conversion. */
-  colorSpace?: ColorSpace;
   /** Fallback color value used for the `currentColor` keyword. */
   currentColor?: string;
   /** Custom property resolvers. */
   customProperty?: CustomPropertyMap;
-  /** Adapts XYZ coordinates to the D50 illuminant. */
-  d50?: boolean;
-  /** Delimiter string or list used for separating channel values. */
-  delimiter?: string | readonly string[];
   /** Dimension resolution settings for units like em/rem/vw/vh. */
   dimension?: DimensionMap;
   /** Desired output color format. */
-  format?: ColorFormat;
-  /** Maximum character length limit for the parsed input string. */
+  format?: UserColorFormat;
+  /** Maximum character length limit for the input and/or output string. */
   maxLength?: number;
-  /** Returns null instead of throwing an error on invalid input. */
-  nullable?: boolean;
-  /** Retains comment nodes during parsing. */
-  preserveComment?: boolean;
-  /** Round numeric values. */
-  round?: boolean;
 }
+
+/**
+ * Internal configuration options for color parsing and resolution.
+ */
+export type Options = Omit<UserOptions, 'format'> &
+  SplitValueOptions & {
+    /** Forces alpha channel output. */
+    alpha?: boolean;
+    /** Target color space for output conversion. */
+    colorSpace?: ColorSpace;
+    /** Adapts XYZ coordinates to the D50 illuminant. */
+    d50?: boolean;
+    /** Desired output color format (including internal/extended formats). */
+    format?: ColorFormat;
+    /** Returns null instead of throwing an error on invalid input. */
+    nullable?: boolean;
+    /** Round numeric values. */
+    round?: boolean;
+  };
 
 /**
  * Three-element color channel tuple [x, y, z].

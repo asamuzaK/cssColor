@@ -16,7 +16,8 @@ import {
   HueArc,
   MatchedRegExp,
   Options,
-  SpecifiedColorChannels
+  SpecifiedColorChannels,
+  SplitValueOptions
 } from '../typedef';
 import { createCacheKey, getCache, setCache } from './cache';
 import { isString } from './common';
@@ -129,21 +130,20 @@ export const getMaxLength = (
  * NOTE: Comments are stripped by default, but can be preserved if the delimiter is ',' or '/' and `preserveComment` is set to `true`.
  * @param value - The CSS value string to split
  * @param [opt] - Configuration options
- * @returns An array of split value strings
+ * @returns An array of splitted value strings
  */
-export const splitValue = (value: string, opt: Options = {}): string[] => {
+export const splitValue = (
+  value: string,
+  opt: SplitValueOptions = {}
+): string[] => {
   if (!isString(value)) {
     throw new TypeError(`${value} is not a string.`);
   }
   const str = value.trim();
-  const options = {
-    ...opt
-  };
-  const maxLength = getMaxLength(options, true);
-  if (!str || str.length > maxLength) {
+  if (!str || str.length > MAX_LENGTH_EXTEND) {
     return [];
   }
-  const { delimiter = ' ', preserveComment = false } = options;
+  const { delimiter = ' ', preserveComment = false } = opt;
   const cacheKey: string = createCacheKey(
     {
       namespace: NAMESPACE,
