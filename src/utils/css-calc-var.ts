@@ -5,7 +5,7 @@
 import { calc, conversionOptions as CalcOptions } from '@csstools/css-calc';
 import { CSSToken, TokenType, tokenize } from '@csstools/css-tokenizer';
 import { isValidColor } from '../resolvers/resolve-color';
-import { CalcASTNode, MatchedRegExp, Options } from '../typedef';
+import { CalcASTNode, Options, UserOptions } from '../typedef';
 import { createCacheKey, getCache, setCache } from './cache';
 import { isString, isStringOrNumber } from './common';
 import { getMaxLength, resolveLengthInPixels, roundToPrecision } from './util';
@@ -14,7 +14,6 @@ import { getMaxLength, resolveLengthInPixels, roundToPrecision } from './util';
 import {
   HEX,
   MAX_PCT,
-  NUM,
   SYN_FN_CALC,
   SYN_FN_MATH_START,
   SYN_FN_VAR,
@@ -47,7 +46,6 @@ const OPERATORS = new Set(['+', '-', '*', '/']);
 
 /* Regular expressions */
 const REG_CALC = new RegExp(SYN_FN_CALC, 'i');
-const REG_CALC_NUM = new RegExp(`^calc\\((${NUM})\\)$`, 'i');
 const REG_CALC_START = /^calc\(/i;
 const REG_MATH_START = new RegExp(SYN_FN_MATH_START, 'i');
 const REG_VAR = new RegExp(SYN_FN_VAR, 'i');
@@ -1024,6 +1022,44 @@ export const parseCalcTokens = (
 };
 
 /**
+ * Resolves CSS calc() expressions from tokens.
+ * @param tokens - The array of CSS tokens
+ * @param [opt] - Configuration options
+ * @returns The resolved CSS value string
+ */
+export const resolveCalcFromTokens = (
+  tokens: CSSToken[],
+  opt: Options = {}
+): string => {
+  const options: Options = {
+    ...opt
+  };
+  const { format } = options;
+  const values = parseCalcTokens(tokens, options);
+  const resolvedValue: string = calc(values.join(''), {
+    toCanonicalUnits: true
+  });
+  if (format === VAL_SPEC) {
+    if (REG_OPERATOR.test(resolvedValue) && !resolvedValue.includes('NaN')) {
+      return serializeCalc(resolvedValue, options);
+    } else {
+      const parsedTerm = parseTerm(resolvedValue);
+      if (parsedTerm) {
+        const rounded = roundToPrecision(parsedTerm.num, HEX);
+        return `calc(${rounded}${parsedTerm.unit})`;
+      }
+    }
+    return resolvedValue;
+  }
+  const parsedTerm = parseTerm(resolvedValue);
+  if (parsedTerm) {
+    const rounded = roundToPrecision(parsedTerm.num, HEX);
+    return `${rounded}${parsedTerm.unit}`;
+  }
+  return resolvedValue;
+};
+
+/**
  * Resolves CSS calc() expressions.
  * @param value - The CSS value including calc()
  * @param [opt] - Configuration options
@@ -1033,7 +1069,7 @@ export const cssCalc = (value: string, opt: Options = {}): string => {
   if (!isString(value)) {
     throw new TypeError(`${value} is not a string.`);
   }
-  const options = {
+  const options: Options = {
     ...opt
   };
   const maxLength = getMaxLength(options);
@@ -1069,33 +1105,7 @@ export const cssCalc = (value: string, opt: Options = {}): string => {
     return cachedResult.item as string;
   }
   const tokens = tokenize({ css: str });
-  const values = parseCalcTokens(tokens, options);
-  let resolvedValue: string = calc(values.join(''), {
-    toCanonicalUnits: true
-  });
-  if (REG_VAR_START.test(value)) {
-    const parsedResolved = parseTerm(resolvedValue);
-    if (parsedResolved && parsedResolved.unit !== '') {
-      const num = Number(parsedResolved.num);
-      resolvedValue = `${roundToPrecision(num, HEX)}${parsedResolved.unit}`;
-    }
-    // Wrap with `calc()`
-    if (
-      resolvedValue &&
-      !REG_VAR_START.test(resolvedValue) &&
-      format === VAL_SPEC
-    ) {
-      resolvedValue = `calc(${resolvedValue})`;
-    }
-  }
-  if (format === VAL_SPEC) {
-    if (REG_OPERATOR.test(resolvedValue) && !resolvedValue.includes('NaN')) {
-      resolvedValue = serializeCalc(resolvedValue, options);
-    } else if (REG_CALC_NUM.test(resolvedValue)) {
-      const [, val] = resolvedValue.match(REG_CALC_NUM) as MatchedRegExp;
-      resolvedValue = `calc(${roundToPrecision(Number(val), HEX)})`;
-    }
-  }
+  const resolvedValue = resolveCalcFromTokens(tokens, options);
   setCache(cacheKey, resolvedValue);
   return resolvedValue;
 };
@@ -1248,6 +1258,23 @@ export function parseVarTokens(
 }
 
 /**
+ * Resolves CSS var() expressions from tokens.
+ * @param tokens - The array of CSS tokens
+ * @param [opt] - Configuration options
+ * @returns The resolved CSS value string
+ */
+export const resolveVarFromTokens = (
+  tokens: CSSToken[],
+  opt: Options = {}
+): string | null => {
+  const values = parseVarTokens(tokens, opt);
+  if (Array.isArray(values)) {
+    return cssCalc(values.join(''), opt);
+  }
+  return null;
+};
+
+/**
  * Resolves CSS var() expressions.
  * @param value - The CSS value including var()
  * @param [opt] - Configuration options
@@ -1278,23 +1305,9 @@ export function resolveVar(value: string, opt: Options = {}): string | null {
     return cachedResult.item as string | null;
   }
   const tokens = tokenize({ css: str });
-  const values = parseVarTokens(tokens, opt);
-  if (Array.isArray(values)) {
-    let color = values.join('');
-    // Check color length
-    if (color.length > maxLength) {
-      setCache(cacheKey, null);
-      return null;
-    }
-    if (REG_CALC.test(color)) {
-      color = cssCalc(color, opt);
-    }
-    setCache(cacheKey, color);
-    return color;
-  } else {
-    setCache(cacheKey, null);
-    return null;
-  }
+  const resolvedValue = resolveVarFromTokens(tokens, opt);
+  setCache(cacheKey, resolvedValue);
+  return resolvedValue;
 }
 
 /**
@@ -1303,8 +1316,8 @@ export function resolveVar(value: string, opt: Options = {}): string | null {
  * @param [opt] - Configuration options
  * @returns The resolved CSS value string
  */
-export const cssVar = (value: string, opt: Options = {}): string => {
-  const options = {
+export const cssVar = (value: string, opt: UserOptions = {}): string => {
+  const options: Options = {
     ...opt
   };
   const resolvedValue = resolveVar(value, options);

@@ -1669,6 +1669,104 @@ describe('sort math function terms', () => {
   });
 });
 
+describe('resolve calc from tokens', () => {
+  const func = css.resolveCalcFromTokens;
+
+  it('should resolve basic calc() tokens', () => {
+    const tokens = tokenize({ css: 'calc(10px + 20px)' });
+    assert.strictEqual(func(tokens), '30px');
+  });
+
+  it('should resolve dimension tokens with dimension options', () => {
+    const tokens = tokenize({ css: 'calc(10em + 4px)' });
+    assert.strictEqual(
+      func(tokens, {
+        dimension: {
+          em: 16
+        }
+      }),
+      '164px'
+    );
+  });
+
+  it('should handle specifiedValue format for numeric calc results', () => {
+    const tokens = tokenize({ css: 'calc(2 / 3)' });
+    assert.strictEqual(
+      func(tokens, {
+        format: 'specifiedValue'
+      }),
+      'calc(0.666667)'
+    );
+  });
+
+  it('should handle specifiedValue format for expressions with operators', () => {
+    const tokens = tokenize({ css: 'calc(100% - 100px)' });
+    assert.strictEqual(
+      func(tokens, {
+        format: 'specifiedValue'
+      }),
+      'calc(100% - 100px)'
+    );
+  });
+
+  it('should keep dimension tokens as-is in specifiedValue format outside math functions', () => {
+    const tokens = tokenize({ css: 'calc(50em * calc(2 / 3))' });
+    assert.strictEqual(
+      func(tokens, {
+        dimension: {
+          em: 16
+        },
+        format: 'specifiedValue'
+      }),
+      'calc(33.3333em)'
+    );
+  });
+
+  it('should handle NaN results in specifiedValue format without calling serializeCalc', () => {
+    const tokens = tokenize({ css: 'acos(-1.5)' });
+    assert.strictEqual(
+      func(tokens, {
+        format: 'specifiedValue'
+      }),
+      'calc(NaN * 1deg)'
+    );
+  });
+
+  it('should handle var() tokens when resolvedValue starts with var(', () => {
+    const tokens = tokenize({ css: 'var(--foo)' });
+    assert.strictEqual(func(tokens), 'var(--foo)');
+  });
+
+  it('should round numeric value inside calc(...) when parseTerm returns null', () => {
+    const tokens = tokenize({ css: 'calc(0.6666666666667)' });
+    assert.strictEqual(
+      func(tokens, {
+        format: 'specifiedValue'
+      }),
+      'calc(0.666667)'
+    );
+  });
+
+  it('should round finite parsed terms when format is not specifiedValue', () => {
+    const tokens = tokenize({ css: 'calc(2 / 3)' });
+    assert.strictEqual(func(tokens), '0.666667');
+  });
+
+  it('should return resolvedValue as-is when parseTerm returns null', () => {
+    const tokens = tokenize({ css: 'calc(infinity)' });
+    assert.strictEqual(func(tokens), 'calc(infinity)');
+  });
+
+  it('should return resolvedValue as-is when parseTerm returns null', () => {
+    const tokens = tokenize({ css: 'calc(100% - 100px)' });
+    assert.strictEqual(func(tokens), 'calc(100% - 100px)');
+  });
+
+  it('should throw when tokens is not an array', () => {
+    assert.throws(() => func(null as any), TypeError, 'null is not an array.');
+  });
+});
+
 describe('CSS calc()', () => {
   const func = css.cssCalc;
 
@@ -2823,6 +2921,57 @@ describe('parse CSS var() tokens', () => {
   it('should break loop if token is falsy', () => {
     const res = func([undefined] as any);
     assert.deepEqual(res, [], 'result');
+  });
+});
+
+describe('resolve CSS var() from tokens', () => {
+  const func = css.resolveVarFromTokens;
+
+  it('should resolve var() tokens with customProperty', () => {
+    const tokens = tokenize({ css: 'var(--foo)' });
+    assert.strictEqual(
+      func(tokens, {
+        customProperty: {
+          '--foo': 'red'
+        }
+      }),
+      'red'
+    );
+  });
+
+  it('should resolve var() tokens with fallback value', () => {
+    const tokens = tokenize({ css: 'var(--missing, blue)' });
+    assert.strictEqual(func(tokens), 'blue');
+  });
+
+  it('should resolve calc() inside var() tokens', () => {
+    const tokens = tokenize({ css: 'calc(var(--half) * 255)' });
+    assert.strictEqual(
+      func(tokens, {
+        customProperty: {
+          '--half': '0.5'
+        }
+      }),
+      '127.5'
+    );
+  });
+
+  it('should pass through options such as format to cssCalc()', () => {
+    const tokens = tokenize({ css: 'calc(var(--val) / 3)' });
+    assert.strictEqual(
+      func(tokens, {
+        customProperty: {
+          '--val': '2'
+        },
+        format: 'specifiedValue'
+      }),
+      'calc(0.666667)'
+    );
+  });
+
+  it('should return null when parseVarTokens returns null', () => {
+    const tokens = tokenize({ css: 'var(--missing)' });
+    assert.strictEqual(func(tokens), null);
   });
 });
 
