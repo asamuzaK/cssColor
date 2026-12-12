@@ -671,8 +671,8 @@ describe('resolve invalid color value', () => {
   });
 });
 
-describe('parse calc components', () => {
-  const func = util.parseCalcComponents;
+describe('parse components', () => {
+  const func = util.parseComponents;
 
   it('should return component parts ignoring comments and whitespace', () => {
     const res = func('/* comment */ 10px   20px /* another */');

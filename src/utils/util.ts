@@ -650,7 +650,7 @@ export const resolveInvalidColorValue = (
  * @param css - The CSS string to parse
  * @returns An array of component part strings
  */
-export const parseCalcComponents = (css: string): string[] => {
+export const parseComponents = (css: string): string[] => {
   const components = parseListOfComponentValues(tokenize({ css }));
   const parts: string[] = [];
   for (const component of components) {

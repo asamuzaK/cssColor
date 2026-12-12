@@ -12,7 +12,7 @@ import {
 import { isString } from '../utils/common';
 import { cssCalc } from '../utils/css-calc-var';
 import { isLengthPercentageCalculation } from '../utils/length-percentage';
-import { parseCalcComponents, splitValue } from '../utils/util';
+import { parseComponents, splitValue } from '../utils/util';
 
 /* Constants */
 import {
@@ -161,7 +161,7 @@ export const validateLinearGradientLine = (
   if (!trimmed) {
     return { line: '', valid: true };
   }
-  const parts = parseCalcComponents(trimmed);
+  const parts = parseComponents(trimmed);
   if (parts.length === 0) {
     return { line: value, valid: false };
   }
@@ -196,7 +196,7 @@ export const validateRadialGradientLine = (
   if (!trimmed) {
     return { line: '', valid: true };
   }
-  const parts = parseCalcComponents(trimmed);
+  const parts = parseComponents(trimmed);
   if (parts.length === 0) {
     return { line: value, valid: false };
   }
@@ -228,7 +228,7 @@ export const validateConicGradientLine = (
   if (!trimmed) {
     return { line: '', valid: true };
   }
-  const parts = parseCalcComponents(trimmed);
+  const parts = parseComponents(trimmed);
   if (parts.length === 0) {
     return { line: value, valid: false };
   }
@@ -277,7 +277,7 @@ export const validateGradientLine = (
  * @returns An array of component parts, retaining comments inside functions.
  */
 export const splitColorStop = (value: string): string[] => {
-  const parts = parseCalcComponents(value);
+  const parts = parseComponents(value);
   return parts;
 };
 
