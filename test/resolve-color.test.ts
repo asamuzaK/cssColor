@@ -206,6 +206,15 @@ describe('resolve color func', () => {
     const res2 = func('color(srgb 0 1 0)');
     assert.deepEqual(res1, res2);
   });
+
+  it('should return cached null directly when cached item is not an array', () => {
+    const opt = { nullable: true };
+    const res1 = func('color(invalid-space 1 0 0)', opt);
+    assert.isNull(res1);
+
+    const res2 = func('color(invalid-space 1 0 0)', opt);
+    assert.isNull(res2);
+  });
 });
 
 describe('resolve color', () => {
@@ -734,6 +743,15 @@ describe('resolve color', () => {
   it('should resolve zero padded value correctly', () => {
     const res = func('rgb(00, 0, 153)');
     assert.strictEqual(res, 'rgb(0, 0, 153)');
+  });
+
+  it('should handle srgb alpha channel for hex vs hexAlpha format', () => {
+    const semiTransparentSrgb = 'color-mix(in srgb, red 50%, transparent)';
+    assert.strictEqual(func(semiTransparentSrgb, { format: 'hex' }), '#ff0000');
+    assert.strictEqual(
+      func(semiTransparentSrgb, { format: 'hexAlpha' }),
+      '#ff000080'
+    );
   });
 });
 
