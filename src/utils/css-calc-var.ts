@@ -1306,6 +1306,10 @@ export function resolveVar(value: string, opt: Options = {}): string | null {
   }
   const tokens = tokenize({ css: str });
   const resolvedValue = resolveVarFromTokens(tokens, opt);
+  if (!resolvedValue || resolvedValue.length > maxLength) {
+    setCache(cacheKey, null);
+    return null;
+  }
   setCache(cacheKey, resolvedValue);
   return resolvedValue;
 }

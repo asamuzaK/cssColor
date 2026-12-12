@@ -215,6 +215,31 @@ describe('resolve color', () => {
     assert.throws(() => func(123 as any), TypeError);
   });
 
+  it('should handle return value when input value exceeds max length', () => {
+    const value = 'a'.repeat(11);
+    assert.strictEqual(
+      func(value, {
+        maxLength: 10,
+        format: VAL_SPEC
+      }),
+      ''
+    );
+    assert.strictEqual(
+      func(value, {
+        maxLength: 10,
+        format: VAL_COMP
+      }),
+      'color(srgb none none none / none)'
+    );
+    assert.strictEqual(
+      func(value, {
+        maxLength: 10,
+        nullable: true
+      }),
+      null
+    );
+  });
+
   it('should resolve standard colors to rgb string', () => {
     assert.strictEqual(func('red'), 'rgb(255, 0, 0)');
     assert.strictEqual(func('#00ff00'), 'rgb(0, 255, 0)');

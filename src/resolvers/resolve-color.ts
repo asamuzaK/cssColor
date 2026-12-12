@@ -20,6 +20,7 @@ import { isString } from '../utils/common';
 import { cssCalc, resolveVar } from '../utils/css-calc-var';
 import { serializeColorValue } from '../utils/serialize';
 import {
+  getMaxLength,
   normalizeColorChannels,
   resolveInvalidColorValue,
   splitValue
@@ -208,7 +209,11 @@ export const resolveColor = (
     nullable: opt.nullable ?? false
   };
   const { colorScheme, currentColor, format, nullable } = options;
-  if (isString(currentColor) && /currentcolor/i.test(currentColor)) {
+  const maxLength = getMaxLength(options);
+  if (value.length > maxLength) {
+    return resolveInvalidColorValue(format, nullable, true) as string | null;
+  }
+  if (isString(currentColor) && REG_CURRENT_PART.test(currentColor)) {
     throw new SyntaxError(
       `Unexpected currentcolor keyword in ${currentColor}.`
     );
