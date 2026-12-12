@@ -2,10 +2,11 @@
  * CSS specified color value resolutionutilities.
  */
 
+import { tokenize } from '@csstools/css-tokenizer';
 import { Options, SpecifiedColorChannels, SplitValueOptions } from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
-import { cssCalc, resolveVar } from '../utils/css-calc-var';
+import { resolveCalcFromTokens, resolveVar } from '../utils/css-calc-var';
 import { serializeColorValue } from '../utils/serialize';
 import { splitValue } from '../utils/util';
 import { resolveColorMix } from './color-mix';
@@ -189,7 +190,8 @@ export const resolveSpecifiedValue = (
   }
   // calc() resolution
   if (REG_FN_CALC.test(value)) {
-    value = cssCalc(value, options);
+    const tokens = tokenize({ css: value });
+    value = resolveCalcFromTokens(tokens, options);
   }
   // resolve specified value
   let specifiedValue = '';
