@@ -201,16 +201,6 @@ export type ReadonlyColorMatrix = readonly [
 export type ColorChannels = [x: number, y: number, z: number, alpha: number];
 
 /**
- * Four-element color channel tuple containing either numeric or string values [x, y, z, alpha].
- */
-export type NumberOrStringColorChannels = [
-  x: number | string,
-  y: number | string,
-  z: number | string,
-  alpha: number | string | undefined
-];
-
-/**
  * Four-element numeric or string color channel tuple [x, y, z, alpha].
  */
 export type NumStrColorChannels = [
