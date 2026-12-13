@@ -2,27 +2,20 @@
  * CSS specified color value resolutionutilities.
  */
 
-import { tokenize } from '@csstools/css-tokenizer';
 import { Options, SpecifiedColorChannels, SplitValueOptions } from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
-import { resolveCalcFromTokens, resolveVar } from '../utils/css-calc-var';
+import { resolveVar } from '../utils/css-calc-var';
 import { serializeColorValue } from '../utils/serialize';
 import { splitValue } from '../utils/util';
 import { resolveColorMix } from './specified-color-mix';
 import { resolveRelativeColor } from './specified-relative-color';
 
 /* constants */
-import {
-  SYN_FN_CALC,
-  SYN_FN_REL,
-  SYN_FN_VAR,
-  VAL_SPEC
-} from '../utils/constant';
+import { SYN_FN_REL, SYN_FN_VAR, VAL_SPEC } from '../utils/constant';
 const NAMESPACE = 'specified-value';
 
 /* regexp */
-const REG_FN_CALC = new RegExp(SYN_FN_CALC, 'i');
 const REG_FN_COLOR = /^color\(/i;
 const REG_FN_LIGHT_DARK = /^light-dark\(/i;
 const REG_FN_MIX = /^color-mix\(/i;
@@ -187,11 +180,6 @@ export const resolveSpecifiedValue = (
       lightColor && darkColor ? `light-dark(${lightColor}, ${darkColor})` : '';
     setCache(cacheKey, res);
     return res;
-  }
-  // calc() resolution
-  if (REG_FN_CALC.test(value)) {
-    const tokens = tokenize({ css: value });
-    value = resolveCalcFromTokens(tokens, options);
   }
   // resolve specified value
   let specifiedValue = '';

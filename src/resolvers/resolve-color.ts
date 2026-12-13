@@ -17,7 +17,7 @@ import {
 } from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
-import { cssCalc, resolveVar } from '../utils/css-calc-var';
+import { resolveVar } from '../utils/css-calc-var';
 import { serializeColorValue } from '../utils/serialize';
 import {
   getMaxLength,
@@ -31,7 +31,6 @@ import { resolveSpecifiedValue } from './specified-value';
 import {
   MAX_RGB,
   SYN_COLOR_TYPE,
-  SYN_FN_CALC,
   SYN_FN_VAR,
   SYN_MIX,
   VAL_COMP,
@@ -49,7 +48,6 @@ const REG_COLOR_FUNC_NAMES =
 const REG_COLOR_MIX = new RegExp(SYN_MIX, 'i');
 const REG_CURRENT = /^currentcolor$/i;
 const REG_CURRENT_PART = /\bcurrentcolor\b/gi;
-const REG_FN_CALC = new RegExp(SYN_FN_CALC, 'i');
 const REG_FN_LIGHT_DARK = /^light-dark\(/i;
 const REG_FN_VAR = new RegExp(SYN_FN_VAR, 'i');
 const REG_NAMED_COLOR = /^[a-z]+$/i;
@@ -296,10 +294,6 @@ export const resolveColor = (
     const resolved = resolveColor(chosen, options);
     setCache(cacheKey, resolved);
     return resolved;
-  }
-  // calc() resolution
-  if (REG_FN_CALC.test(value)) {
-    value = cssCalc(value, options);
   }
   // Replace current color keywords
   if (REG_CURRENT_PART.test(value)) {
