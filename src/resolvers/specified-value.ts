@@ -10,7 +10,7 @@ import { resolveCalcFromTokens, resolveVar } from '../utils/css-calc-var';
 import { serializeColorValue } from '../utils/serialize';
 import { splitValue } from '../utils/util';
 import { resolveColorMix } from './color-mix';
-import { resolveRelativeColor } from './relative-color';
+import { resolveRelativeColor } from './specified-relative-color';
 
 /* constants */
 import {
@@ -207,8 +207,8 @@ export const resolveSpecifiedValue = (
   } else if (REG_FN_REL.test(value)) {
     const resolvedValue = resolveRelativeColor(
       value,
-      options,
-      resolveSpecifiedValue
+      resolveSpecifiedValue,
+      options
     );
     if (resolvedValue) {
       specifiedValue = resolvedValue as string;

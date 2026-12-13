@@ -856,10 +856,15 @@ export const serializeCalc = (value: string, opt: Options = {}): string => {
     throw new TypeError(`${value} is not a string.`);
   }
   const { format = '' } = opt;
-  if (!REG_VAR_START.test(value) || format !== VAL_SPEC) {
+  const str = value.trim();
+  const isParenSpec =
+    format === VAL_SPEC &&
+    str.startsWith('(') &&
+    str.endsWith(')') &&
+    str.indexOf(')') === str.length - 1;
+  if (!REG_VAR_START.test(str) && !isParenSpec) {
     return value;
   }
-  const str = value.trim();
   const cacheKey: string = createCacheKey(
     {
       namespace: NAMESPACE,

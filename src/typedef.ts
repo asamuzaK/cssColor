@@ -446,3 +446,17 @@ export interface InterpolatedComponents {
   /** Resulting blended alpha transparency value. */
   alpha: number;
 }
+
+/**
+ * Parsed relative color components extracted from a relative color function.
+ */
+export interface RelativeColorComponents {
+  /** Relative color function token string (e.g., 'rgb(', 'hsl(', 'color('). */
+  colorFn: string;
+  /** Target color space or color function channel space name. */
+  colorSpace: ColorSpace;
+  /** Origin color expression following the `from` keyword. */
+  fromColor: string;
+  /** Target channel expressions [c1, c2, c3, alpha], alpha defaults to `1`. */
+  toChannels: NumStrColorChannels;
+}
