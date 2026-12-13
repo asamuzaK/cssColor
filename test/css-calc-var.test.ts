@@ -1669,6 +1669,70 @@ describe('sort math function terms', () => {
   });
 });
 
+describe('evaluate math function expression', () => {
+  const func = css.evaluateMathFnExpr;
+
+  it('should evaluate min() and max() with same unit terms', () => {
+    assert.strictEqual(func('min(80%, 40%)'), '40%');
+    assert.strictEqual(func('max(10px, 25px, 5px)'), '25px');
+    assert.strictEqual(func('min(10, -3, 7)'), '-3');
+  });
+
+  it('should evaluate clamp() with 3 same unit terms', () => {
+    assert.strictEqual(func('clamp(10%, 50%, 80%)'), '50%');
+    assert.strictEqual(func('clamp(30px, 100px, 20px)'), '30px');
+    assert.strictEqual(func('clamp(10px, 5px, 20px)'), '10px');
+  });
+
+  it('should handle case-insensitive function names and precision rounding', () => {
+    assert.strictEqual(func('MIN(20%, 10%)'), '10%');
+    assert.strictEqual(func('max(0.1234567, 0.05)'), '0.123457');
+  });
+
+  it('should return null when expression does not match single-level math call', () => {
+    assert.strictEqual(func('min(80%, min(40%, 20%))'), null);
+    assert.strictEqual(func('50%'), null);
+    assert.strictEqual(func(''), null);
+  });
+
+  it('should return null for invalid argument count or mismatched units', () => {
+    assert.strictEqual(func('clamp(10%, 50%)'), null);
+    assert.strictEqual(func('clamp(10%, 50%, 80%, 90%)'), null);
+    assert.strictEqual(func('min(10%, 20px)'), null);
+    assert.strictEqual(func('min(10%, invalid)'), null);
+  });
+
+  it('should return null when evaluated result is not finite', () => {
+    assert.strictEqual(func('min(1e500%, 2e500%)'), null);
+    assert.strictEqual(func('max(1e500px, 2e500px)'), null);
+    assert.strictEqual(func('clamp(1e500%, 2e500%, 3e500%)'), null);
+  });
+});
+
+describe('resolve math functions', () => {
+  const func = css.resolveMathFunctions;
+
+  it('should resolve single and nested math functions from innermost to outermost', () => {
+    assert.strictEqual(func('min(80%, 40%)'), '40%');
+    assert.strictEqual(func('min(80%, max(20%, 40%))'), '40%');
+    assert.strictEqual(func('clamp(10%, min(90%, max(20%, 50%)), 80%)'), '50%');
+  });
+
+  it('should partially resolve nested expressions when inner part is evaluable', () => {
+    assert.strictEqual(func('min(80%, min(40%, 20%))'), '20%');
+    assert.strictEqual(
+      func('min(80%, max(10%, 20px))'),
+      'min(80%, max(10%, 20px))'
+    );
+  });
+
+  it('should return input unchanged when no evaluable math function is present', () => {
+    assert.strictEqual(func('50%'), '50%');
+    assert.strictEqual(func('calc(20% + 10%)'), 'calc(20% + 10%)');
+    assert.strictEqual(func(''), '');
+  });
+});
+
 describe('resolve calc from tokens', () => {
   const func = css.resolveCalcFromTokens;
 

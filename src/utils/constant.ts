@@ -41,6 +41,7 @@ export const CS_SRGB = 'srgb(?:-linear)?';
 export const CS_RGB = `(?:a98|prophoto)-rgb|display-p3|rec2020|${CS_SRGB}`;
 export const CS_XYZ = 'xyz(?:-d(?:50|65))?';
 export const CS_RECT = `${CS_LAB}|${CS_RGB}|${CS_XYZ}`;
+export const CS_POLAR = `hsl|hwb|${CS_LCH}`;
 export const CS_MIX = `${CS_HUE}|${CS_RECT}`;
 export const SYN_FN_COLOR = `(?:${CS_RGB}|${CS_XYZ})(?:\\s+${_NUM_PCT_NONE}){3}${_ALPHA}`;
 export const SYN_FN_REL = `^(?:${COLOR_FUNC})\\(\\s*from\\s+|(?<=[\\s])(?:${COLOR_FUNC})\\(\\s*from\\s+`;

@@ -32,7 +32,7 @@ type KnownColorSpace =
 /**
  * Supported CSS color space string or a custom color space identifier.
  */
-export type ColorSpace = KnownColorSpace | (string & {});
+type ColorSpace = KnownColorSpace | (string & {});
 
 /**
  * Known CSS color output and input formats.
@@ -54,22 +54,12 @@ type KnownColorFormat =
 /**
  * Color format option or a custom format string.
  */
-export type ColorFormat = KnownColorFormat | (string & {});
+type ColorFormat = KnownColorFormat | (string & {});
 
 /**
  * Hue interpolation methods for color spaces involving hue.
  */
 export type HueArc = 'shorter' | 'longer' | 'increasing' | 'decreasing';
-
-/**
- * Flags indicating whether channels are missing or powerless [c1, c2, c3, alpha].
- */
-export type ChannelNoneFlags = [
-  c1: boolean,
-  c2: boolean,
-  c3: boolean,
-  alpha: boolean
-];
 
 /**
  * Abstract Syntax Tree (AST) node representation for the calc() expression parser.
@@ -211,16 +201,6 @@ export type NumStrColorChannels = [
 ];
 
 /**
- * Color channel tuple supporting missing or powerless string keywords.
- */
-export type ColorChannelsWithPowerless = [
-  x: number | string,
-  y: number | string,
-  z: number | string,
-  alpha: number
-];
-
-/**
  * Resolved and computed color channel representation.
  */
 export type ComputedColorChannels = [
@@ -284,16 +264,6 @@ export interface ValidateColorComponentsOptions {
   maxRange?: number;
   /** Determines whether to enforce component value range checks. */
   validateRange?: boolean;
-}
-
-/**
- * Options configuration for linear RGB color space conversion.
- */
-export interface LinearRgbOptions {
-  /** Target color space for conversion. */
-  colorSpace?: ColorSpace;
-  /** Desired output color format. */
-  format?: ColorFormat;
 }
 
 /**
@@ -372,26 +342,6 @@ export interface ColorAndPct {
 }
 
 /**
- * Color and ratio pair used in `color-mix()`.
- */
-export interface ColorAndRatio {
-  /** Color string. */
-  color: string;
-  /** Ratio. */
-  ratio: number;
-}
-
-/**
- * Colors and multipler pair used in `color-mix()`.
- */
-export interface ColorsAndMultipler {
-  /** Colors list. */
-  colors: ColorAndRatio[];
-  /** Multipler. */
-  m: number;
-}
-
-/**
  * Parsed result of color-mix() inner content color item.
  */
 export interface ColorMixInnerColorItem {
@@ -413,28 +363,6 @@ export interface ColorMixInnerContent {
   colors: ColorAndPct[];
   /** Total amount of percentage. */
   totalPercentage: number;
-}
-
-/**
- * Normalized percentage weight values for color blending operations.
- */
-export interface NormalizedPercentages {
-  /** Normalized mixing weight ratio for the first color (0 to 1). */
-  pA: number;
-  /** Normalized mixing weight ratio for the second color (0 to 1). */
-  pB: number;
-  /** Multiplier factor compensating for unnormalized percentage sums. */
-  m: number;
-}
-
-/**
- * Interpolated color components and combined alpha transparency output.
- */
-export interface InterpolatedComponents {
-  /** Three-element interpolated color component values. */
-  comps: TriColorChannels;
-  /** Resulting blended alpha transparency value. */
-  alpha: number;
 }
 
 /**

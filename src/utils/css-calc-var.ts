@@ -48,6 +48,7 @@ const OPERATORS = new Set(['+', '-', '*', '/']);
 const REG_CALC = new RegExp(SYN_FN_CALC, 'i');
 const REG_CALC_START = /^calc\(/i;
 const REG_MATH_START = new RegExp(SYN_FN_MATH_START, 'i');
+const REG_MATH_FN_CALL = /^(min|max|clamp)\(([^()]+)\)$/i;
 const REG_VAR = new RegExp(SYN_FN_VAR, 'i');
 const REG_VAR_FN_NAME = /^var\($/i;
 const REG_VAR_START = new RegExp(SYN_FN_VAR_START, 'i');
@@ -1027,6 +1028,69 @@ export const parseCalcTokens = (
 };
 
 /**
+ * Evaluates a single-level math function call (min, max, clamp) with
+ * comma-separated terms sharing the same unit.
+ * @param expr - The expression string to evaluate
+ * @returns The evaluated value string, or null if not evaluable
+ */
+export const evaluateMathFnExpr = (expr: string): string | null => {
+  const match = expr.trim().match(REG_MATH_FN_CALL);
+  if (!match) {
+    return null;
+  }
+  const fnName = (match[1] as string).toLowerCase();
+  const rawArgs = (match[2] as string).split(',').map(s => s.trim());
+  if (fnName === 'clamp' && rawArgs.length !== TRIA) {
+    return null;
+  }
+  const parsedArgs = rawArgs.map(arg => parseTerm(arg));
+  if (parsedArgs.some(item => item === null)) {
+    return null;
+  }
+  const terms = parsedArgs as { num: number; unit: string }[];
+  const baseUnit = (terms[0] as { num: number; unit: string }).unit;
+  if (terms.some(item => item.unit !== baseUnit)) {
+    return null;
+  }
+  const nums = terms.map(item => item.num);
+  let resultNum: number;
+  if (fnName === 'min') {
+    resultNum = Math.min(...nums);
+  } else if (fnName === 'max') {
+    resultNum = Math.max(...nums);
+  } else {
+    const [minVal, val, maxVal] = nums as [number, number, number];
+    resultNum = Math.max(minVal, Math.min(val, maxVal));
+  }
+  if (!Number.isFinite(resultNum)) {
+    return null;
+  }
+  const rounded = roundToPrecision(resultNum, HEX);
+  return `${rounded}${baseUnit}`;
+};
+
+/**
+ * Resolves nested math functions (min, max, clamp) from innermost to outermost.
+ * @param input - The CSS expression string
+ * @returns The string with evaluable math functions resolved
+ */
+export const resolveMathFunctions = (input: string): string => {
+  let current = input;
+  const maxIterations = current.length;
+  for (let i = 0; i < maxIterations; i++) {
+    const evaluated = current.replace(
+      /\b(?:min|max|clamp)\([^()]+\)/gi,
+      matched => evaluateMathFnExpr(matched) ?? matched
+    );
+    if (evaluated === current) {
+      break;
+    }
+    current = evaluated;
+  }
+  return current;
+};
+
+/**
  * Resolves CSS calc() expressions from tokens.
  * @param tokens - The array of CSS tokens
  * @param [opt] - Configuration options
@@ -1041,18 +1105,18 @@ export const resolveCalcFromTokens = (
   };
   const { format } = options;
   const values = parseCalcTokens(tokens, options);
-  const resolvedValue: string = calc(values.join(''), {
+  const calcResult: string = calc(values.join(''), {
     toCanonicalUnits: true
   });
+  const resolvedValue = resolveMathFunctions(calcResult);
   if (format === VAL_SPEC) {
     if (REG_OPERATOR.test(resolvedValue) && !resolvedValue.includes('NaN')) {
       return serializeCalc(resolvedValue, options);
-    } else {
-      const parsedTerm = parseTerm(resolvedValue);
-      if (parsedTerm) {
-        const rounded = roundToPrecision(parsedTerm.num, HEX);
-        return `calc(${rounded}${parsedTerm.unit})`;
-      }
+    }
+    const parsedTerm = parseTerm(resolvedValue);
+    if (parsedTerm) {
+      const rounded = roundToPrecision(parsedTerm.num, HEX);
+      return `calc(${rounded}${parsedTerm.unit})`;
     }
     return resolvedValue;
   }
