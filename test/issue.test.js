@@ -128,10 +128,24 @@ describe('#170', () => {
     assert.strictEqual(resolved, 'color(xyz-d65 7 -20.5 100)');
   });
 
-  // FIXME:
-  it.skip('should get result', () => {
+  it('should get result', () => {
+    const resolved = resolve('color-mix(in oklch, teal calc(-10%), olive 0%)', {
+      format: 'specifiedValue'
+    });
+    assert.strictEqual(
+      resolved,
+      'color-mix(in oklch, teal calc(-10%), olive 0%)'
+    );
+  });
+
+  it('should get result', () => {
     const resolved = resolve('color-mix(in oklch, teal calc(-10%), olive 0%)');
-    assert.strictEqual(resolved, 'oklch(0.561894 0.109643 152.2691 / 0)');
+    const converted = convert.colorToOklch(resolved);
+    assert.strictEqual(resolved.startsWith('oklch('), true, 'colorspace');
+    assert.closeTo(converted[0], 0.561894, 1e-6, 'l');
+    assert.closeTo(converted[1], 0.109643, 1e-6, 'c');
+    assert.closeTo(converted[2], 152.2691, 1e-3, 'h');
+    assert.strictEqual(converted[3], 0, 'alpha');
   });
 });
 
