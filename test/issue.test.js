@@ -101,7 +101,41 @@ describe('#161', () => {
   });
 });
 
-describe('#161', () => {
+describe('#170', () => {
+  // TODO: File new feature issue
+  it.skip('should get result', () => {
+    const resolved = resolve('color(display-p3-linear 0% 0% 0%)');
+    assert.strictEqual(resolved, 'color(display-p3-linear 0 0 0)');
+  });
+
+  // TODO: File new feature issue
+  it.skip('should get result', () => {
+    const resolved = resolve('contrast-color(pink)');
+    assert.strictEqual(resolved, 'rgb(0, 0, 0)');
+  });
+
+  it('should get result', () => {
+    const resolved = resolve(
+      'color-mix(in a98-rgb, 25% color(a98-rgb .1 .2 .3), color(a98-rgb .5 .6 .7))'
+    );
+    assert.strictEqual(resolved, 'color(a98-rgb 0.4 0.5 0.6)');
+  });
+
+  it('should get result', () => {
+    const resolved = resolve(
+      'color(from color(from color(xyz 7 -20.5 100) xyz x y z) xyz x y z)'
+    );
+    assert.strictEqual(resolved, 'color(xyz-d65 7 -20.5 100)');
+  });
+
+  // FIXME:
+  it.skip('should get result', () => {
+    const resolved = resolve('color-mix(in oklch, teal calc(-10%), olive 0%)');
+    assert.strictEqual(resolved, 'oklch(0.561894 0.109643 152.2691 / 0)');
+  });
+});
+
+describe('#171', () => {
   it('should get result', () => {
     const resolved = resolve('hwb(0 200% 100%)');
     assert.strictEqual(resolved, 'rgb(170, 170, 170)');
