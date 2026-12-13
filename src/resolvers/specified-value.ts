@@ -9,7 +9,7 @@ import { isString } from '../utils/common';
 import { resolveCalcFromTokens, resolveVar } from '../utils/css-calc-var';
 import { serializeColorValue } from '../utils/serialize';
 import { splitValue } from '../utils/util';
-import { resolveColorMix } from './color-mix';
+import { resolveColorMix } from './specified-color-mix';
 import { resolveRelativeColor } from './specified-relative-color';
 
 /* constants */
@@ -198,8 +198,8 @@ export const resolveSpecifiedValue = (
   if (REG_FN_MIX.test(value)) {
     const resolvedValue = resolveColorMix(
       value,
-      options,
-      resolveSpecifiedValue
+      resolveSpecifiedValue,
+      options
     );
     if (resolvedValue) {
       specifiedValue = resolvedValue as string;
