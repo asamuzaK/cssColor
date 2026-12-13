@@ -140,8 +140,8 @@ export const serializeHwb = (
     syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
     syntaxFlags.has(SyntaxFlag.ColorMix);
   const h = c1;
-  const wh = Math.min(Math.max(c2, 0), MAX_PCT) / MAX_PCT;
-  const bk = Math.min(Math.max(c3, 0), MAX_PCT) / MAX_PCT;
+  const wh = c2 / MAX_PCT;
+  const bk = c3 / MAX_PCT;
   if (wh + bk >= 1) {
     if (isColorMix) {
       const v = roundToPrecision(wh / (wh + bk), HEX);

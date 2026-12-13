@@ -1224,8 +1224,8 @@ export const transformColorValueChannelsToXyz = (
       return xyz;
     }
     case 'hwb': {
-      const wh = Math.min(Math.max(v2, 0), MAX_PCT) / MAX_PCT;
-      const bk = Math.min(Math.max(v3, 0), MAX_PCT) / MAX_PCT;
+      const wh = v2 / MAX_PCT;
+      const bk = v3 / MAX_PCT;
       if (wh + bk >= 1) {
         const v = wh / (wh + bk);
         const xyz = transformSrgbToXyz([v, v, v]);

@@ -100,3 +100,20 @@ describe('#161', () => {
     assert.deepEqual(converted, [255, 0, 0, 1], `convert ${input}`);
   });
 });
+
+describe('#161', () => {
+  it('should get result', () => {
+    const resolved = resolve('hwb(0 200% 100%)');
+    assert.strictEqual(resolved, 'rgb(170, 170, 170)');
+  });
+
+  it('should get result', () => {
+    const resolved = resolve('hwb(0 -200% 110%)');
+    assert.strictEqual(resolved, 'rgb(0, 0, 0)');
+  });
+
+  it('should get result', () => {
+    const resolved = resolve('color-mix(in srgb, red 0%, green 0%, blue 0%)');
+    assert.strictEqual(resolved, 'color(srgb 0.25 0.12549 0.5 / 0)');
+  });
+});
