@@ -232,13 +232,13 @@ export const resolveRelativeColorFromTokens = (
  * @param value - The CSS relative color string to resolve.
  * @param resolver - The color resolver function.
  * @param opt - The resolution options.
- * @returns The resolved color string, or null if resolution fails.
+ * @returns The resolved color string.
  */
-export function resolveRelativeColor(
+export const resolveRelativeColor = (
   value: string,
   resolver: (v: string, o?: Options) => string,
   opt: Options = {}
-): string | null {
+): string => {
   if (!isString(value)) {
     throw new TypeError(`${value} is not a string.`);
   }
@@ -257,7 +257,7 @@ export function resolveRelativeColor(
   );
   const cachedResult = getCache(cacheKey);
   if (cachedResult !== false) {
-    return cachedResult.item as string | null;
+    return cachedResult.item as string;
   }
   const tokens = tokenize({ css: value });
   if (!checkTokens(tokens)) {
@@ -274,4 +274,4 @@ export function resolveRelativeColor(
   }
   setCache(cacheKey, resolvedValue);
   return resolvedValue;
-}
+};

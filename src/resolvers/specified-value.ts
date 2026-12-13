@@ -211,7 +211,7 @@ export const resolveSpecifiedValue = (
       options
     );
     if (resolvedValue) {
-      specifiedValue = resolvedValue as string;
+      specifiedValue = resolvedValue;
     }
   } else if (REG_FN_COLOR.test(value)) {
     const resolvedValue = resolveSpecifiedColorFunc(value, options);
