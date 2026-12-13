@@ -13,8 +13,6 @@ import {
 import { TokenType, tokenize } from '@csstools/css-tokenizer';
 import {
   ComputedColorChannels,
-  HueArc,
-  MatchedRegExp,
   Options,
   SpecifiedColorChannels,
   SplitValueOptions
@@ -24,27 +22,19 @@ import { isString } from './common';
 
 /* Constants */
 import {
-  ANGLE,
   DEC,
-  DEG,
-  DEG_HALF,
   DOZ,
-  DUO,
   HEX,
   MAX_LENGTH,
   MAX_LENGTH_EXTEND,
   MAX_PCT,
   MAX_RGB,
   NONE,
-  NUM,
   OCT,
   PPTH,
-  TRIA,
   VAL_MIX,
   VAL_SPEC
 } from './constant';
-const GRAD = DEG / 400;
-const RAD = DEG / (Math.PI * DUO);
 const NAMESPACE = 'util';
 const {
   CloseParen: PAREN_CLOSE,
@@ -58,7 +48,6 @@ const {
 } = TokenType;
 
 /* Regular expressions */
-const REG_ANGLE_TO_DEG = new RegExp(`^(${NUM})(${ANGLE})?$`);
 const REG_COMMA = /^,$/;
 const REG_DASHED_IDENT = /--[\w-]+/g;
 const REG_SLASH = /^\/$/;
@@ -297,59 +286,6 @@ export const roundToPrecision = (value: number, bit: number = 0): number => {
 };
 
 /**
- * Interpolates between two hue values based on the specified arc direction.
- * @param hueA - The first hue value
- * @param hueB - The second hue value
- * @param arc - The arc interpolation method ('shorter' | 'longer' | 'increasing' | 'decreasing')
- * @returns A tuple containing the adjusted [hueA, hueB] values
- */
-export const interpolateHue = (
-  hueA: number,
-  hueB: number,
-  arc: HueArc | string = 'shorter'
-): [number, number] => {
-  if (!Number.isFinite(hueA)) {
-    throw new TypeError(`${hueA} is not a finite number.`);
-  }
-  if (!Number.isFinite(hueB)) {
-    throw new TypeError(`${hueB} is not a finite number.`);
-  }
-  let a = hueA;
-  let b = hueB;
-  switch (arc) {
-    case 'decreasing': {
-      if (b > a) {
-        a += DEG;
-      }
-      break;
-    }
-    case 'increasing': {
-      if (b < a) {
-        b += DEG;
-      }
-      break;
-    }
-    case 'longer': {
-      if (b > a && b < a + DEG_HALF) {
-        a += DEG;
-      } else if (b > a - DEG_HALF && b <= a) {
-        b += DEG;
-      }
-      break;
-    }
-    case 'shorter':
-    default: {
-      if (b > a + DEG_HALF) {
-        a += DEG;
-      } else if (b < a - DEG_HALF) {
-        b += DEG;
-      }
-    }
-  }
-  return [a, b];
-};
-
-/**
  * Resolves a length or font size to its equivalent value in pixels.
  * @param value - The numeric value or string identifier to resolve
  * @param unit - The unit of the length
@@ -428,45 +364,6 @@ export const resolveLengthInPixels = (
 };
 
 /**
- * Converts an angle string to degrees (normalized between 0 and 360).
- * @param value - The angle string to convert
- * @returns The resolved degree value (0 to 360)
- */
-export const angleToDeg = (value: string): number => {
-  if (!isString(value)) {
-    throw new TypeError(`${value} is not a string.`);
-  }
-  const str = value.trim();
-  if (!REG_ANGLE_TO_DEG.test(str)) {
-    throw new SyntaxError(`Invalid property value: ${str}`);
-  }
-  const [, angle, unit] = str.match(REG_ANGLE_TO_DEG) as MatchedRegExp;
-  let deg = parseFloat(angle);
-  switch (unit) {
-    case 'grad': {
-      deg *= GRAD;
-      break;
-    }
-    case 'rad': {
-      deg *= RAD;
-      break;
-    }
-    case 'turn': {
-      deg *= DEG;
-      break;
-    }
-    default:
-  }
-  deg %= DEG;
-  if (deg < 0) {
-    deg += DEG;
-  } else if (Object.is(deg, -0)) {
-    deg = 0;
-  }
-  return deg;
-};
-
-/**
  * Converts a numeric value to a two-digit hexadecimal string.
  * @param value - The numeric value to convert
  * @returns The resulting hexadecimal string
@@ -484,40 +381,6 @@ export const numberToHexString = (value: number): string => {
     return `0${hex}`;
   }
   return hex;
-};
-
-/**
- * Parses an alpha value string into a normalized number between 0 and 1.
- * @param [value] - The alpha value string to parse
- * @returns The normalized alpha value (0 to 1)
- */
-export const parseAlpha = (value: string = ''): number => {
-  if (!isString(value)) {
-    return 1;
-  }
-  const str = value.trim();
-  if (!str) {
-    return 1;
-  }
-  if (str === NONE) {
-    return 0;
-  }
-  let alpha;
-  if (str.endsWith('%')) {
-    alpha = parseFloat(str) / MAX_PCT;
-  } else {
-    alpha = parseFloat(str);
-  }
-  if (!Number.isFinite(alpha)) {
-    throw new TypeError(`${alpha} is not a finite number.`);
-  }
-  if (alpha < PPTH) {
-    return 0;
-  }
-  if (alpha > 1) {
-    return 1;
-  }
-  return parseFloat(alpha.toFixed(TRIA));
 };
 
 /**
@@ -577,37 +440,6 @@ export const normalizeColorChannels = (
     c3 === NONE ? 0 : (c3 as number),
     c4 === NONE ? 0 : (c4 as number)
   ];
-};
-
-/**
- * Caches an invalid color value based on the given format and nullability.
- * @param cacheKey - The cache key
- * @param format - The output format
- * @param nullable - Whether the value can be null
- * @returns The cached default/fallback value
- */
-export const cacheInvalidColorValue = (
-  cacheKey: string,
-  format: string,
-  nullable: boolean = false
-): SpecifiedColorChannels | string | null => {
-  if (format === VAL_SPEC) {
-    const res = '';
-    setCache(cacheKey, res);
-    return res;
-  }
-  if (format === 'hex' || format === 'hexAlpha') {
-    const res: SpecifiedColorChannels = ['rgb', 0, 0, 0, 0];
-    setCache(cacheKey, res);
-    return res;
-  }
-  if (nullable) {
-    setCache(cacheKey, null);
-    return null;
-  }
-  const res: SpecifiedColorChannels = ['srgb', NONE, NONE, NONE, NONE];
-  setCache(cacheKey, res);
-  return res;
 };
 
 /**

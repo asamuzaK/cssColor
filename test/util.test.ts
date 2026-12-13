@@ -214,40 +214,6 @@ describe('round to precision', () => {
   });
 });
 
-describe('interpolate hue', () => {
-  const func = util.interpolateHue;
-
-  it('should throw TypeError if hueA is not a finite number', () => {
-    assert.throws(() => func(NaN, 100), TypeError);
-  });
-
-  it('should throw TypeError if hueB is not a finite number', () => {
-    assert.throws(() => func(100, NaN), TypeError);
-  });
-
-  it('should interpolate hue using shorter arc by default', () => {
-    assert.deepEqual(func(10, 200), [370, 200]);
-    assert.deepEqual(func(200, 10), [200, 370]);
-    assert.deepEqual(func(10, 50), [10, 50]);
-  });
-
-  it('should interpolate hue using longer arc', () => {
-    assert.deepEqual(func(10, 100, 'longer'), [370, 100]);
-    assert.deepEqual(func(100, 10, 'longer'), [100, 370]);
-    assert.deepEqual(func(10, 200, 'longer'), [10, 200]);
-  });
-
-  it('should interpolate hue using increasing arc', () => {
-    assert.deepEqual(func(200, 10, 'increasing'), [200, 370]);
-    assert.deepEqual(func(10, 200, 'increasing'), [10, 200]);
-  });
-
-  it('should interpolate hue using decreasing arc', () => {
-    assert.deepEqual(func(10, 200, 'decreasing'), [370, 200]);
-    assert.deepEqual(func(200, 10, 'decreasing'), [200, 10]);
-  });
-});
-
 describe('resolve length in pixels', () => {
   const func = util.resolveLengthInPixels;
 
@@ -401,37 +367,6 @@ describe('resolve length in pixels', () => {
   });
 });
 
-describe('angle to deg', () => {
-  const func = util.angleToDeg;
-
-  it('should throw TypeError if input is not a string', () => {
-    assert.throws(() => func(180 as any), TypeError);
-  });
-
-  it('should throw SyntaxError if string does not match angle pattern', () => {
-    assert.throws(() => func('invalid'), SyntaxError);
-    assert.throws(() => func('100px'), SyntaxError);
-  });
-
-  it('should convert various units to deg correctly', () => {
-    assert.strictEqual(func('180deg'), 180);
-    assert.strictEqual(func('180'), 180);
-    assert.strictEqual(func('200grad'), 180);
-    assert.strictEqual(func(`${Math.PI}rad`), 180);
-    assert.strictEqual(func('0.5turn'), 180);
-  });
-
-  it('should normalize negative angles and handle -0', () => {
-    assert.strictEqual(func('-90deg'), 270);
-    assert.strictEqual(func('-0deg'), 0);
-  });
-
-  it('should wrap around angles greater than or equal to 360', () => {
-    assert.strictEqual(func('360deg'), 0);
-    assert.strictEqual(func('450deg'), 90);
-  });
-});
-
 describe('number to hex string', () => {
   const func = util.numberToHexString;
 
@@ -449,41 +384,6 @@ describe('number to hex string', () => {
     assert.strictEqual(func(15), '0f');
     assert.strictEqual(func(16), '10');
     assert.strictEqual(func(255), 'ff');
-  });
-});
-
-describe('parse alpha', () => {
-  const func = util.parseAlpha;
-
-  it('should return 1 when input is empty string or not a string', () => {
-    assert.strictEqual(func(''), 1);
-    assert.strictEqual(func(), 1);
-    assert.strictEqual(func(123 as any), 1);
-  });
-
-  it('should return 0 when input is "none"', () => {
-    assert.strictEqual(func('none'), 0);
-  });
-
-  it('should parse percentage alpha correctly', () => {
-    assert.strictEqual(func('50%'), 0.5);
-    assert.strictEqual(func('100%'), 1);
-    assert.strictEqual(func('0%'), 0);
-  });
-
-  it('should parse number alpha correctly and round to 3 decimals', () => {
-    assert.strictEqual(func('0.5'), 0.5);
-    assert.strictEqual(func('0.33333'), 0.333);
-  });
-
-  it('should clamp alpha values between 0 and 1', () => {
-    assert.strictEqual(func('1.5'), 1);
-    assert.strictEqual(func('150%'), 1);
-    assert.strictEqual(func('-0.5'), 0);
-  });
-
-  it('should throw TypeError if parsed alpha is not a finite number', () => {
-    assert.throws(() => func('invalid'), TypeError);
   });
 });
 
@@ -595,48 +495,6 @@ describe('normalize color channels', () => {
   it('should convert none to 0 in each channels', () => {
     const res = func(['srgb', NONE, NONE, NONE, NONE]);
     assert.deepEqual(res, ['srgb', 0, 0, 0, 0]);
-  });
-});
-
-describe('cache invalid color value', () => {
-  const func = util.cacheInvalidColorValue;
-
-  it('should return and cache fallback channels array for hex', () => {
-    const key = 'invalid_default_key';
-    const res = func(key, 'hex');
-    const expected = ['rgb', 0, 0, 0, 0];
-    assert.deepEqual(res, expected);
-    assert.deepEqual(lruCache.get(key)?.item, expected);
-  });
-
-  it('should return and cache fallback channels array for hexAlpha', () => {
-    const key = 'invalid_default_key';
-    const res = func(key, 'hexAlpha');
-    const expected = ['rgb', 0, 0, 0, 0];
-    assert.deepEqual(res, expected);
-    assert.deepEqual(lruCache.get(key)?.item, expected);
-  });
-
-  it('should return and cache empty string when format is VAL_SPEC', () => {
-    const key = 'invalid_spec_key';
-    const res = func(key, VAL_SPEC);
-    assert.strictEqual(res, '');
-    assert.strictEqual(lruCache.get(key)?.item, '');
-  });
-
-  it('should return and cache null when nullable is true', () => {
-    const key = 'invalid_nullable_key';
-    const res = func(key, 'rgb', true);
-    assert.isNull(res);
-    assert.isNull(lruCache.get(key)?.item);
-  });
-
-  it('should return and cache default fallback channels array', () => {
-    const key = 'invalid_default_key';
-    const res = func(key, 'rgb', false);
-    const expected = ['srgb', NONE, NONE, NONE, NONE];
-    assert.deepEqual(res, expected);
-    assert.deepEqual(lruCache.get(key)?.item, expected);
   });
 });
 

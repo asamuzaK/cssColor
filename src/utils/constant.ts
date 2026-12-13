@@ -34,7 +34,6 @@ const _NUM_ANGLE_NONE = `(?:${NUM}(?:${ANGLE})?|${NONE})`;
 const _NUM_PCT_NONE = `(?:${NUM}|${PCT}|${NONE})`;
 export const COLOR_FUNC = '(?:ok)?l(?:ab|ch)|color|hsla?|hwb|rgba?';
 export const CS_HUE = `(?:${_CS_HUE})(?:\\s(?:${_CS_HUE_ARC})\\shue)?`;
-export const CS_HUE_CAPT = `(${_CS_HUE})(?:\\s(${_CS_HUE_ARC})\\shue)?`;
 export const CS_LAB = '(?:ok)?lab';
 export const CS_LCH = '(?:ok)?lch';
 export const CS_SRGB = 'srgb(?:-linear)?';
@@ -53,7 +52,6 @@ export const SYN_RGB_LV3 = `(?:${NUM}(?:\\s*,\\s*${NUM}){2}|${PCT}(?:\\s*,\\s*${
 export const SYN_COLOR_TYPE = `${_COLOR_KEY}|hsla?\\(\\s*${SYN_HSL_LV3}\\s*\\)|rgba?\\(\\s*${SYN_RGB_LV3}\\s*\\)|(?:hsla?|hwb)\\(\\s*${SYN_HSL}\\s*\\)|(?:(?:ok)?lab|rgba?)\\(\\s*${SYN_MOD}\\s*\\)|(?:ok)?lch\\(\\s*${SYN_LCH}\\s*\\)|color\\(\\s*${SYN_FN_COLOR}\\s*\\)`;
 export const SYN_MIX_PART = `(?:${SYN_COLOR_TYPE})(?:\\s+${PCT})?`;
 export const SYN_MIX = `color-mix\\((?:\\s*in\\s+(?:${CS_MIX})\\s*,)?(?:\\s*${SYN_MIX_PART}\\s*,)*\\s*${SYN_MIX_PART}\\s*\\)`;
-export const SYN_MIX_CAPT = `color-mix\\((?:\\s*in\\s+(${CS_MIX})\\s*,)?(?:\\s*(${SYN_MIX_PART})\\s*,)*\\s*(${SYN_MIX_PART})\\s*\\)`;
 
 /* Gradients */
 export const GRADIENT = '(?:repeating-)?(?:conic|linear|radial)-gradient';
@@ -62,9 +60,6 @@ export const GRADIENT = '(?:repeating-)?(?:conic|linear|radial)-gradient';
 export const VAL_COMP = 'computedValue';
 export const VAL_MIX = 'mixedValue';
 export const VAL_SPEC = 'specifiedValue';
-
-export type SpecialValueFormat =
-  typeof VAL_COMP | typeof VAL_MIX | typeof VAL_SPEC;
 
 /* Numeric constants */
 export const DEC = 10;

@@ -59,7 +59,7 @@ type ColorFormat = KnownColorFormat | (string & {});
 /**
  * Hue interpolation methods for color spaces involving hue.
  */
-export type HueArc = 'shorter' | 'longer' | 'increasing' | 'decreasing';
+type HueArc = 'shorter' | 'longer' | 'increasing' | 'decreasing';
 
 /**
  * Abstract Syntax Tree (AST) node representation for the calc() expression parser.
@@ -242,11 +242,6 @@ export type MatchedRegExp4 = [
   gr3: string,
   gr4: string
 ];
-
-/**
- * Standard regular expression match result tuple alias (4 capture groups).
- */
-export type MatchedRegExp = MatchedRegExp4;
 
 /**
  * Configuration options for validating color components.
