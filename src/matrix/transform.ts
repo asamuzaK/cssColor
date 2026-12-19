@@ -108,6 +108,7 @@ export const validateColorComponents = (
   if (l < minLength || l > maxLength) {
     throw new Error(`Unexpected array length ${l}.`);
   }
+  const result: number[] = [];
   let i = 0;
   while (i < l) {
     const v = arr[i] as number;
@@ -118,12 +119,13 @@ export const validateColorComponents = (
     } else if (i === TRIA && (v < 0 || v > 1)) {
       throw new RangeError(`${v} is not between 0 and 1.`);
     }
+    result.push(v);
     i++;
   }
   if (alpha && l === TRIA) {
-    arr.push(1);
+    result.push(1);
   }
-  return arr;
+  return result as ColorChannels | TriColorChannels;
 };
 
 /**
@@ -148,29 +150,37 @@ export const normalizeColorComponents = (
   } else if (colorB.length !== QUAD) {
     throw new Error(`Unexpected array length ${colorB.length}.`);
   }
+  const clonedColorA = [...colorA];
+  const clonedColorB = [...colorB];
   let i = 0;
   while (i < QUAD) {
-    if (colorA[i] === NONE && colorB[i] === NONE) {
-      colorA[i] = 0;
-      colorB[i] = 0;
-    } else if (colorA[i] === NONE) {
-      colorA[i] = colorB[i] as number;
-    } else if (colorB[i] === NONE) {
-      colorB[i] = colorA[i] as number;
+    if (clonedColorA[i] === NONE && clonedColorB[i] === NONE) {
+      clonedColorA[i] = 0;
+      clonedColorB[i] = 0;
+    } else if (clonedColorA[i] === NONE) {
+      clonedColorA[i] = clonedColorB[i] as number;
+    } else if (clonedColorB[i] === NONE) {
+      clonedColorB[i] = clonedColorA[i] as number;
     }
     i++;
   }
   if (skip) {
-    return [colorA as ColorChannels, colorB as ColorChannels];
+    return [clonedColorA as ColorChannels, clonedColorB as ColorChannels];
   }
-  const validatedColorA = validateColorComponents(colorA as ColorChannels, {
-    minLength: QUAD,
-    validateRange: false
-  });
-  const validatedColorB = validateColorComponents(colorB as ColorChannels, {
-    minLength: QUAD,
-    validateRange: false
-  });
+  const validatedColorA = validateColorComponents(
+    clonedColorA as ColorChannels,
+    {
+      minLength: QUAD,
+      validateRange: false
+    }
+  );
+  const validatedColorB = validateColorComponents(
+    clonedColorB as ColorChannels,
+    {
+      minLength: QUAD,
+      validateRange: false
+    }
+  );
   return [validatedColorA as ColorChannels, validatedColorB as ColorChannels];
 };
 
