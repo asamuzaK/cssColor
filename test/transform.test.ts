@@ -1872,6 +1872,16 @@ describe('transform color function channels to xyz', () => {
     assert.strictEqual(resD50!.length, 3);
   });
 
+  it('should convert display-p3-linear channels to xyz-d65 and xyz-d50', () => {
+    const resD65 = func(['display-p3-linear', 0.5, 0.5, 0.5, 1]);
+    assert.isArray(resD65);
+    assert.strictEqual(resD65!.length, 3);
+
+    const resD50 = func(['display-p3-linear', 0.5, 0.5, 0.5, 1], { d50: true });
+    assert.isArray(resD50);
+    assert.strictEqual(resD50!.length, 3);
+  });
+
   it('should convert rec2020 channels testing both linear and power curve branches', () => {
     const resLinear = func(['rec2020', 0.05, 0.05, 0.05, 1]);
     assert.isArray(resLinear);
@@ -2115,6 +2125,23 @@ describe('color function round-trip (to XYZ -> from XYZ)', () => {
     }
   });
 
+  it('should round-trip display-p3-linear accurately', () => {
+    const samples: [number, number, number][] = [
+      [0, 0, 0],
+      [0.01, 0.05, 0.2],
+      [0.5, 0.5, 0.5],
+      [1, 1, 1]
+    ];
+    for (const input of samples) {
+      const xyz = toXyz(['display-p3-linear', ...input, 1]);
+      assert.isNotNull(xyz);
+      const output = transform.transformXyzToLinearP3(xyz!);
+      assert.closeTo(output[0], input[0], 1e-4);
+      assert.closeTo(output[1], input[1], 1e-4);
+      assert.closeTo(output[2], input[2], 1e-4);
+    }
+  });
+
   it('should round-trip a98-rgb accurately', () => {
     const samples: [number, number, number][] = [
       [0, 0, 0],
@@ -2150,19 +2177,19 @@ describe('color function round-trip (to XYZ -> from XYZ)', () => {
   });
 
   it('should round-trip prophoto-rgb accurately (linear and gamma curve)', () => {
-    const samples: { input: [number, number, number]; delta: number }[] = [
-      { input: [0, 0, 0], delta: 1e-4 },
-      { input: [0.01, 0.01, 0.01], delta: 1e-3 },
-      { input: [0.2, 0.5, 0.8], delta: 1e-4 },
-      { input: [1, 1, 1], delta: 1e-4 }
+    const samples: [number, number, number][] = [
+      [0, 0, 0],
+      [0.01, 0.01, 0.01],
+      [0.5, 0.5, 0.5],
+      [1, 1, 1]
     ];
-    for (const { input, delta } of samples) {
+    for (const input of samples) {
       const xyzD50 = toXyz(['prophoto-rgb', ...input, 1], { d50: true });
       assert.isNotNull(xyzD50);
       const output = transform.transformXyzD50ToProphotoRgb(xyzD50!);
-      assert.closeTo(output[0], input[0], delta);
-      assert.closeTo(output[1], input[1], delta);
-      assert.closeTo(output[2], input[2], delta);
+      assert.closeTo(output[0], input[0], 1e-4);
+      assert.closeTo(output[1], input[1], 1e-4);
+      assert.closeTo(output[2], input[2], 1e-4);
     }
   });
 });

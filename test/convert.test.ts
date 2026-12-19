@@ -1052,8 +1052,8 @@ describe('convert color to display p3', () => {
   });
 });
 
-describe('convert color to linear p3', () => {
-  const func = convert.colorToLinearP3;
+describe('convert color to display p3 linear', () => {
+  const func = convert.colorToDisplayP3Linear;
 
   it('should throw', () => {
     assert.throws(() => func(), TypeError, 'undefined is not a string.');

@@ -369,8 +369,8 @@ export const colorToDisplayP3 = generateColorConverter(
  * @param [opt] - The conversion options.
  * @returns The color channels array: [r, g, b, alpha].
  */
-export const colorToLinearP3 = generateColorConverter(
-  'colorToLinearP3',
+export const colorToDisplayP3Linear = generateColorConverter(
+  'colorToDisplayP3Linear',
   'display-p3-linear',
   transformXyzToLinearP3
 );
@@ -416,6 +416,7 @@ export const colorToRec2020 = generateColorConverter(
 export const convert = {
   colorToA98Rgb,
   colorToDisplayP3,
+  colorToDisplayP3Linear,
   colorToHex,
   colorToHsl,
   colorToHwb,
