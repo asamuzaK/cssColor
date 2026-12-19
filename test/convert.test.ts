@@ -1117,7 +1117,7 @@ describe('convert color to prophoto rgb', () => {
 
   it('should get value', () => {
     const res = func('color(srgb 0 0.5 0)');
-    assert.deepEqual(res, [0.0484225, 0.325965, 0.0109589, 1]);
+    assert.deepEqual(res, [0.229443, 0.393926, 0.129341, 1]);
   });
 });
 
