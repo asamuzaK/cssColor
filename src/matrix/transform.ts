@@ -1109,6 +1109,13 @@ export const transformColorFunctionChannelsToXyz = (
       }
       return xyz;
     }
+    case 'display-p3-linear': {
+      const xyz = transformMatrix(MATRIX_P3_TO_XYZ, [v1, v2, v3]);
+      if (d50) {
+        return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
+      }
+      return xyz;
+    }
     case 'rec2020': {
       const rgb = [v1, v2, v3].map(c => {
         const abs = Math.abs(c);
