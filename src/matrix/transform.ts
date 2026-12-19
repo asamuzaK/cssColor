@@ -3,6 +3,7 @@
  */
 
 import {
+  ChannelCurveFn,
   ColorChannels,
   ComputedColorChannels,
   NumStrColorChannels,
@@ -225,6 +226,79 @@ export const transformMatrix = (
 };
 
 /**
+ * Applies a transfer curve to each element of a tri-channel color tuple.
+ * @param channels - Source color channels `[c0, c1, c2]`.
+ * @param fn - Per-channel transfer function.
+ * @returns Converted tri-channel tuple.
+ */
+export const mapTriChannels = (
+  channels: TriColorChannels,
+  fn: ChannelCurveFn
+): TriColorChannels => [fn(channels[0]), fn(channels[1]), fn(channels[2])];
+
+/**
+ * Clamps a numeric value to the `[0, 1]` range.
+ * @param value - Input value to clamp.
+ * @returns Value clamped between `0` and `1`.
+ */
+export const clamp01 = (value: number): number =>
+  Math.min(Math.max(value, 0), 1);
+
+/**
+ * Applies the sRGB / Display P3 electro-optical transfer function (EOTF) to a single channel.
+ * @param value - Encoded channel value.
+ * @returns Linearized channel value.
+ */
+export const srgbEotfChannel = (value: number): number => {
+  const COND_POW = 0.04045;
+  const sign = Math.sign(value);
+  const abs = Math.abs(value);
+  if (abs > COND_POW) {
+    return (
+      sign * Math.pow((abs + LINEAR_OFFSET) / (1 + LINEAR_OFFSET), POW_LINEAR)
+    );
+  }
+  return value / LINEAR_COEF;
+};
+
+/**
+ * Applies the sRGB / Display P3 opto-electronic transfer function (OETF) to a single channel.
+ * @param value - Linear channel value.
+ * @returns Gamma-encoded channel value.
+ */
+export const srgbOetfChannel = (value: number): number => {
+  const COND_POW = 809 / 258400;
+  if (value > COND_POW) {
+    return (
+      Math.pow(value, 1 / POW_LINEAR) * (1 + LINEAR_OFFSET) - LINEAR_OFFSET
+    );
+  }
+  return value * LINEAR_COEF;
+};
+
+/**
+ * Applies the Rec. 2020 opto-electronic transfer function (OETF) to a single channel.
+ * @param value - Linear channel value.
+ * @returns Gamma-encoded channel value.
+ */
+export const rec2020OetfChannel = (value: number): number => {
+  if (value < REC2020_COEF) {
+    return value * 4.5;
+  }
+  return REC2020_ALPHA * Math.pow(value, 0.45) - (REC2020_ALPHA - 1);
+};
+
+/**
+ * Applies the ProPhoto RGB opto-electronic transfer function (OETF) to a single channel.
+ * @param value - Linear channel value.
+ * @returns Encoded ProPhoto RGB channel value.
+ */
+export const prophotoOetfChannel = (value: number): number =>
+  value < PROPHOTO_LINEAR_THRESHOLD
+    ? value * HEX
+    : Math.pow(value, 1 / PROPHOTO_GAMMA);
+
+/**
  * Transforms sRGB channels to linear sRGB.
  * @param rgb - The sRGB channels: [r, g, b] (ranging from 0 to 1).
  * @param [skip] - Whether to skip validation.
@@ -234,31 +308,10 @@ export const transformSrgbToLinearRgb = (
   rgb: TriColorChannels,
   skip: boolean = false
 ): TriColorChannels => {
-  let r, g, b;
-  if (skip) {
-    [r, g, b] = rgb;
-  } else {
-    [r, g, b] = validateColorComponents(rgb, {
-      maxLength: TRIA
-    });
-  }
-  const COND_POW = 0.04045;
-  if (r > COND_POW) {
-    r = Math.pow((r + LINEAR_OFFSET) / (1 + LINEAR_OFFSET), POW_LINEAR);
-  } else {
-    r /= LINEAR_COEF;
-  }
-  if (g > COND_POW) {
-    g = Math.pow((g + LINEAR_OFFSET) / (1 + LINEAR_OFFSET), POW_LINEAR);
-  } else {
-    g /= LINEAR_COEF;
-  }
-  if (b > COND_POW) {
-    b = Math.pow((b + LINEAR_OFFSET) / (1 + LINEAR_OFFSET), POW_LINEAR);
-  } else {
-    b /= LINEAR_COEF;
-  }
-  return [r, g, b];
+  const [r, g, b] = skip
+    ? rgb
+    : (validateColorComponents(rgb, { maxLength: TRIA }) as TriColorChannels);
+  return mapTriChannels([r, g, b], srgbEotfChannel);
 };
 
 /**
@@ -365,31 +418,10 @@ export const transformLinearRgbToSrgb = (
   rgb: TriColorChannels,
   skip: boolean = false
 ): TriColorChannels => {
-  let r, g, b;
-  if (skip) {
-    [r, g, b] = rgb;
-  } else {
-    [r, g, b] = validateColorComponents(rgb, {
-      maxLength: TRIA
-    });
-  }
-  const COND_POW = 809 / 258400;
-  if (r > COND_POW) {
-    r = Math.pow(r, 1 / POW_LINEAR) * (1 + LINEAR_OFFSET) - LINEAR_OFFSET;
-  } else {
-    r *= LINEAR_COEF;
-  }
-  if (g > COND_POW) {
-    g = Math.pow(g, 1 / POW_LINEAR) * (1 + LINEAR_OFFSET) - LINEAR_OFFSET;
-  } else {
-    g *= LINEAR_COEF;
-  }
-  if (b > COND_POW) {
-    b = Math.pow(b, 1 / POW_LINEAR) * (1 + LINEAR_OFFSET) - LINEAR_OFFSET;
-  } else {
-    b *= LINEAR_COEF;
-  }
-  return [r, g, b];
+  const [r, g, b] = skip
+    ? rgb
+    : (validateColorComponents(rgb, { maxLength: TRIA }) as TriColorChannels);
+  return mapTriChannels([r, g, b], srgbOetfChannel);
 };
 
 /**
@@ -431,26 +463,10 @@ export const transformLinearRgbToRgb = (
 export const transformLinearP3ToP3 = (
   p3: TriColorChannels
 ): TriColorChannels => {
-  let [r, g, b] = validateColorComponents(p3, {
+  const validated = validateColorComponents(p3, {
     maxLength: TRIA
-  });
-  const COND_POW = 809 / 258400;
-  if (r > COND_POW) {
-    r = Math.pow(r, 1 / POW_LINEAR) * (1 + LINEAR_OFFSET) - LINEAR_OFFSET;
-  } else {
-    r *= LINEAR_COEF;
-  }
-  if (g > COND_POW) {
-    g = Math.pow(g, 1 / POW_LINEAR) * (1 + LINEAR_OFFSET) - LINEAR_OFFSET;
-  } else {
-    g *= LINEAR_COEF;
-  }
-  if (b > COND_POW) {
-    b = Math.pow(b, 1 / POW_LINEAR) * (1 + LINEAR_OFFSET) - LINEAR_OFFSET;
-  } else {
-    b *= LINEAR_COEF;
-  }
-  return [r, g, b];
+  }) as TriColorChannels;
+  return mapTriChannels(validated, srgbOetfChannel);
 };
 
 /**
@@ -461,12 +477,10 @@ export const transformLinearP3ToP3 = (
 export const transformLinearProphotoToProphoto = (
   prophoto: TriColorChannels
 ): TriColorChannels => {
-  const [r, g, b] = validateColorComponents(prophoto, {
+  const validated = validateColorComponents(prophoto, {
     maxLength: TRIA
-  });
-  const toChannel = (v: number): number =>
-    v < PROPHOTO_LINEAR_THRESHOLD ? v * HEX : Math.pow(v, 1 / PROPHOTO_GAMMA);
-  return [toChannel(r), toChannel(g), toChannel(b)];
+  }) as TriColorChannels;
+  return mapTriChannels(validated, prophotoOetfChannel);
 };
 
 /**
@@ -477,25 +491,10 @@ export const transformLinearProphotoToProphoto = (
 export const transformLinearRec2020ToRec2020 = (
   rec2020: TriColorChannels
 ): TriColorChannels => {
-  let [r, g, b] = validateColorComponents(rec2020, {
+  const validated = validateColorComponents(rec2020, {
     maxLength: TRIA
-  });
-  if (r < REC2020_COEF) {
-    r *= 4.5;
-  } else {
-    r = REC2020_ALPHA * Math.pow(r, 0.45) - (REC2020_ALPHA - 1);
-  }
-  if (g < REC2020_COEF) {
-    g *= 4.5;
-  } else {
-    g = REC2020_ALPHA * Math.pow(g, 0.45) - (REC2020_ALPHA - 1);
-  }
-  if (b < REC2020_COEF) {
-    b *= 4.5;
-  } else {
-    b = REC2020_ALPHA * Math.pow(b, 0.45) - (REC2020_ALPHA - 1);
-  }
-  return [r, g, b];
+  }) as TriColorChannels;
+  return mapTriChannels(validated, rec2020OetfChannel);
 };
 
 /**
