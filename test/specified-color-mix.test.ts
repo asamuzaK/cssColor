@@ -572,10 +572,6 @@ describe('resolve color mix', () => {
     );
     assert.strictEqual(func('rgb(255, 0, 0)', resolver), 'rgb(255, 0, 0)');
     assert.strictEqual(
-      func('color-mix(in srgb, red, blue', resolver),
-      'color-mix(in srgb, red, blue'
-    );
-    assert.strictEqual(
       func('color-mix(in srgb, var(--foo), blue)', resolver),
       'color-mix(in srgb, var(--foo), blue)'
     );
@@ -585,6 +581,10 @@ describe('resolve color mix', () => {
     assert.strictEqual(
       func('  color-mix(in srgb, red 30%, blue 70%)  ', resolver),
       'color-mix(in srgb, red 30%, blue 70%)'
+    );
+    assert.strictEqual(
+      func('color-mix(in srgb, red, blue', resolver),
+      'color-mix(in srgb, red, blue)'
     );
     assert.strictEqual(
       func('color-mix(in xyz, red, blue)', resolver),

@@ -234,9 +234,24 @@ describe('resolve specified value', () => {
       func('light-dark(red,blue)', { format: VAL_SPEC }),
       'light-dark(red, blue)'
     );
+    assert.strictEqual(
+      func('LIGHT-DARK(  white ,  #000  )', { format: VAL_SPEC }),
+      'light-dark(white, rgb(0, 0, 0))'
+    );
+    assert.strictEqual(
+      func('light-dark(var(--light), var(--dark))', { format: VAL_SPEC }),
+      'light-dark(var(--light), var(--dark))'
+    );
+    assert.strictEqual(
+      func('light-dark(color-mix(in srgb, red, white), contrast-color(#000))', {
+        format: VAL_SPEC
+      }),
+      'light-dark(color-mix(in srgb, red, white), contrast-color(rgb(0, 0, 0)))'
+    );
     assert.strictEqual(func('light-dark()', { format: VAL_SPEC }), '');
     assert.strictEqual(func('light-dark(foo)', { format: VAL_SPEC }), '');
     assert.strictEqual(func('light-dark(, bar)', { format: VAL_SPEC }), '');
+    assert.strictEqual(func('light-dark(red, )', { format: VAL_SPEC }), '');
     assert.strictEqual(
       func('light-dark(invalid, blue)', { format: VAL_SPEC }),
       ''
@@ -245,6 +260,23 @@ describe('resolve specified value', () => {
       func('light-dark(red, invalid)', { format: VAL_SPEC }),
       ''
     );
+    assert.strictEqual(
+      func('light-dark(red, green, blue)', { format: VAL_SPEC }),
+      ''
+    );
+    assert.strictEqual(
+      func('light-dark(red, blue', { format: VAL_SPEC }),
+      'light-dark(red, blue)'
+    );
+    assert.strictEqual(
+      func('light-dark(red, invalid', { format: VAL_SPEC }),
+      ''
+    );
+
+    const cached1 = func('light-dark(#fff, #000)', { format: VAL_SPEC });
+    const cached2 = func('light-dark(#fff, #000)', { format: VAL_SPEC });
+    assert.strictEqual(cached1, 'light-dark(rgb(255, 255, 255), rgb(0, 0, 0))');
+    assert.strictEqual(cached2, 'light-dark(rgb(255, 255, 255), rgb(0, 0, 0))');
   });
 
   it('should resolve contrast-color() expressions', () => {
@@ -257,6 +289,10 @@ describe('resolve specified value', () => {
       'contrast-color(rgb(0, 0, 255))'
     );
     assert.strictEqual(
+      func('  contrast-color(  currentColor  )  ', { format: VAL_SPEC }),
+      'contrast-color(currentcolor)'
+    );
+    assert.strictEqual(
       func('contrast-color(var(--bg-color))', { format: VAL_SPEC }),
       'contrast-color(var(--bg-color))'
     );
@@ -265,6 +301,14 @@ describe('resolve specified value', () => {
         format: VAL_SPEC
       }),
       'contrast-color(color-mix(in srgb, red, blue))'
+    );
+    assert.strictEqual(
+      func('contrast-color(light-dark(white, black))', { format: VAL_SPEC }),
+      'contrast-color(light-dark(white, black))'
+    );
+    assert.strictEqual(
+      func('contrast-color(contrast-color(red))', { format: VAL_SPEC }),
+      'contrast-color(contrast-color(red))'
     );
     assert.strictEqual(func('contrast-color()', { format: VAL_SPEC }), '');
     assert.strictEqual(func('contrast-color(   )', { format: VAL_SPEC }), '');
@@ -280,6 +324,19 @@ describe('resolve specified value', () => {
       func('contrast-color(red', { format: VAL_SPEC }),
       'contrast-color(red)'
     );
+    assert.strictEqual(
+      func('contrast-color(invalid', { format: VAL_SPEC }),
+      ''
+    );
+    assert.strictEqual(
+      func('contrast-color(red) extra', { format: VAL_SPEC }),
+      ''
+    );
+
+    const cached1 = func('contrast-color(#112233)', { format: VAL_SPEC });
+    const cached2 = func('contrast-color(#112233)', { format: VAL_SPEC });
+    assert.strictEqual(cached1, 'contrast-color(rgb(17, 34, 51))');
+    assert.strictEqual(cached2, 'contrast-color(rgb(17, 34, 51))');
   });
 
   it('should resolve calc() expressions', () => {

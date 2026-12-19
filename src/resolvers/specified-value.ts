@@ -166,10 +166,17 @@ export const resolveSpecifiedValue = (
   }
   // light-dark() resolution
   if (REG_FN_LIGHT_DARK.test(value)) {
-    const colorParts = value.replace(REG_FN_LIGHT_DARK, '').replace(/\)$/, '');
-    const [light, dark] = splitValue(colorParts, {
-      delimiter: ','
-    } as SplitValueOptions);
+    const colorParts = splitValue(
+      value.replace(REG_FN_LIGHT_DARK, '').replace(/\)$/, ''),
+      {
+        delimiter: ','
+      } as SplitValueOptions
+    );
+    if (colorParts.length !== 2) {
+      setCache(cacheKey, '');
+      return '';
+    }
+    const [light, dark] = colorParts;
     // Invalid light-dark()
     if (!light || !isString(light) || !dark || !isString(dark)) {
       setCache(cacheKey, '');

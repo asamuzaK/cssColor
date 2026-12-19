@@ -21,7 +21,6 @@ import { roundToPrecision, splitValue } from '../utils/util';
 import {
   CS_POLAR,
   CS_RECT,
-  DEC,
   HEX,
   MAX_PCT,
   SYN_FN_VAR,
@@ -172,7 +171,7 @@ export const parseColorMixInnerContent = (
   value: string,
   opt: Options
 ): ColorMixInnerContent | null => {
-  const innerContent = value.slice(DEC, -1).trim();
+  const innerContent = value.replace(REG_FN_MIX, '').replace(/\)$/, '').trim();
   if (!innerContent) {
     return null;
   }
@@ -352,7 +351,7 @@ export const resolveColorMix = (
     throw new TypeError(`${value} is not a string.`);
   }
   value = value.trim();
-  if (REG_VAR.test(value) || !REG_FN_MIX.test(value) || !value.endsWith(')')) {
+  if (REG_VAR.test(value) || !REG_FN_MIX.test(value)) {
     return value;
   }
   const options = {

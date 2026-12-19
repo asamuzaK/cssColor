@@ -278,7 +278,7 @@ export const resolveColor = (
     return res;
   }
   // light-dark() resolution
-  if (REG_FN_LIGHT_DARK.test(value) && value.endsWith(')')) {
+  if (REG_FN_LIGHT_DARK.test(value)) {
     const colorParts = value.replace(REG_FN_LIGHT_DARK, '').replace(/\)$/, '');
     const [light, dark] = splitValue(colorParts, {
       delimiter: ','
