@@ -339,6 +339,47 @@ describe('resolve specified value', () => {
     assert.strictEqual(cached2, 'contrast-color(rgb(17, 34, 51))');
   });
 
+  it('should resolve alpha() expressions', () => {
+    assert.strictEqual(
+      func('alpha(from rebeccapurple / 0.5)', { format: VAL_SPEC }),
+      'alpha(from rebeccapurple / calc(0.5))'
+    );
+    assert.strictEqual(
+      func('ALPHA(FROM #ff00aa / 50%)', { format: VAL_SPEC }),
+      'alpha(from rgb(255, 0, 170) / calc(50%))'
+    );
+    assert.strictEqual(
+      func('alpha(from rebeccapurple / none)', { format: VAL_SPEC }),
+      'alpha(from rebeccapurple / none)'
+    );
+    assert.strictEqual(
+      func('alpha(from hsl(120deg 50% 25%) / calc(0.2 + 0.3))', {
+        format: VAL_SPEC
+      }),
+      'alpha(from rgb(31.9, 95.6, 31.9) / calc(0.5))'
+    );
+    assert.strictEqual(
+      func('alpha(from light-dark(green, red) / 0.5)', {
+        format: VAL_SPEC,
+        colorScheme: 'dark'
+      }),
+      'alpha(from light-dark(green, red) / calc(0.5))'
+    );
+    assert.strictEqual(
+      func('alpha(from unknowncolor / 0.5)', { format: VAL_SPEC }),
+      ''
+    );
+    assert.strictEqual(
+      func('alpha(from rebeccapurple)', { format: VAL_SPEC }),
+      ''
+    );
+
+    const cached1 = func('alpha(from #112233 / 0.25)', { format: VAL_SPEC });
+    const cached2 = func('alpha(from #112233 / 0.25)', { format: VAL_SPEC });
+    assert.strictEqual(cached1, 'alpha(from rgb(17, 34, 51) / calc(0.25))');
+    assert.strictEqual(cached2, 'alpha(from rgb(17, 34, 51) / calc(0.25))');
+  });
+
   it('should resolve calc() expressions', () => {
     assert.strictEqual(
       func('rgb(calc(100 + 55), 0, 0)', { format: VAL_SPEC }),
