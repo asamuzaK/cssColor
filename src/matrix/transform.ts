@@ -937,7 +937,7 @@ export const transformXyzToRec2020 = (
  * Transforms XYZ-D50 channels to sRGB.
  * @param xyz - The XYZ-D50 channels: [x, y, z].
  * @param [skip] - Whether to skip validation.
- * @returns The RGB channels: [r, g, b] (ranging from 0 to 255).
+ * @returns The sRGB channels: [r, g, b] (ranging from 0 to 1).
  */
 export const transformXyzD50ToSrgb = (
   xyz: TriColorChannels,
