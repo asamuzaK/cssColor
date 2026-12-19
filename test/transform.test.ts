@@ -1576,10 +1576,10 @@ describe('transform linear prophoto to prophoto', () => {
   });
 
   it('should apply linear transformation when value is below the threshold', () => {
-    const GAMMA = 1.8;
-    const val = 0.05;
+    const HEX = 16;
+    const val = 0.001; // < 1 / 512
     const res = func([val, val, val]);
-    const expected = val / GAMMA;
+    const expected = val * HEX;
     assert.closeTo(res[0], expected, 1e-4);
     assert.closeTo(res[1], expected, 1e-4);
     assert.closeTo(res[2], expected, 1e-4);
@@ -1614,7 +1614,12 @@ describe('transform xyz-d50 to prophoto rgb', () => {
   });
 
   it('should transform white point xyz to prophoto rgb (1, 1, 1)', () => {
-    const res = func([1.0455298, 0.98304749, 1.05339565]);
+    const d50White: [number, number, number] = [
+      0.7977666449006423 + 0.13518129740053308 + 0.0313477341283922,
+      0.2880748288194013 + 0.711835234241873 + 0.00008993693872564,
+      0.8251046025104602
+    ];
+    const res = func(d50White);
     assert.closeTo(res[0], 1, 1e-4);
     assert.closeTo(res[1], 1, 1e-4);
     assert.closeTo(res[2], 1, 1e-4);
@@ -1690,14 +1695,12 @@ describe('transform color function channels to xyz', () => {
   it('should apply linear division when rec2020 channel is below threshold', () => {
     const BETA = 0.018053968510807;
     const COEF = 4.5 * BETA;
-    const DEC = 10;
-    const threshold = BETA * COEF * DEC;
     const c = 0.01;
-    assert.isBelow(c, threshold);
+    assert.isBelow(c, COEF);
     const res = func(['rec2020', c, c, c, 1]);
     assert.isArray(res);
     assert.strictEqual(res!.length, 3);
-    const expectedCl = c / (COEF * DEC);
+    const expectedCl = c / 4.5;
     const expectedX = (0.636958 + 0.144617 + 0.168881) * expectedCl;
     assert.closeTo(res![0], expectedX, 1e-4);
   });
@@ -1881,5 +1884,122 @@ describe('transform color value channels to xyz', () => {
 
   it('should return null for unsupported color spaces', () => {
     assert.isNull(func(['unknown' as any, 0, 0, 0, 1]));
+  });
+});
+
+describe('color function round-trip (to XYZ -> from XYZ)', () => {
+  const toXyz = transform.transformColorFunctionChannelsToXyz;
+
+  it('should round-trip srgb accurately including linear threshold', () => {
+    const samples: [number, number, number][] = [
+      [0, 0, 0],
+      [0.02, 0.04, 0.04045],
+      [0.2, 0.5, 0.8],
+      [1, 1, 1]
+    ];
+    for (const input of samples) {
+      const xyz = toXyz(['srgb', ...input, 1]);
+      assert.isNotNull(xyz);
+      const output = transform.transformXyzToSrgb(xyz!);
+      assert.closeTo(output[0], input[0], 1e-4);
+      assert.closeTo(output[1], input[1], 1e-4);
+      assert.closeTo(output[2], input[2], 1e-4);
+    }
+  });
+
+  it('should round-trip display-p3 accurately including linear threshold', () => {
+    const samples: [number, number, number][] = [
+      [0, 0, 0],
+      [0.02, 0.04, 0.04045],
+      [0.2, 0.5, 0.8],
+      [1, 0, 0],
+      [1, 1, 1]
+    ];
+    for (const input of samples) {
+      const xyz = toXyz(['display-p3', ...input, 1]);
+      assert.isNotNull(xyz);
+      const output = transform.transformXyzToDisplayP3(xyz!);
+      assert.closeTo(output[0], input[0], 1e-4);
+      assert.closeTo(output[1], input[1], 1e-4);
+      assert.closeTo(output[2], input[2], 1e-4);
+    }
+  });
+
+  it('should round-trip a98-rgb accurately', () => {
+    const samples: [number, number, number][] = [
+      [0, 0, 0],
+      [0.1, 0.5, 0.9],
+      [0.8, 0.2, 0.1],
+      [1, 1, 1]
+    ];
+    for (const input of samples) {
+      const xyz = toXyz(['a98-rgb', ...input, 1]);
+      assert.isNotNull(xyz);
+      const output = transform.transformXyzToA98Rgb(xyz!);
+      assert.closeTo(output[0], input[0], 1e-4);
+      assert.closeTo(output[1], input[1], 1e-4);
+      assert.closeTo(output[2], input[2], 1e-4);
+    }
+  });
+
+  it('should round-trip rec2020 accurately for neutral/in-gamut samples', () => {
+    const samples: [number, number, number][] = [
+      [0, 0, 0],
+      [0.01, 0.01, 0.01],
+      [0.5, 0.5, 0.5],
+      [1, 1, 1]
+    ];
+    for (const input of samples) {
+      const xyz = toXyz(['rec2020', ...input, 1]);
+      assert.isNotNull(xyz);
+      const output = transform.transformXyzToRec2020(xyz!);
+      assert.closeTo(output[0], input[0], 1e-4);
+      assert.closeTo(output[1], input[1], 1e-4);
+      assert.closeTo(output[2], input[2], 1e-4);
+    }
+  });
+
+  it('should round-trip prophoto-rgb accurately (linear and gamma curve)', () => {
+    const samples: { input: [number, number, number]; delta: number }[] = [
+      { input: [0, 0, 0], delta: 1e-4 },
+      { input: [0.01, 0.01, 0.01], delta: 1e-3 },
+      { input: [0.2, 0.5, 0.8], delta: 1e-4 },
+      { input: [1, 1, 1], delta: 1e-4 }
+    ];
+    for (const { input, delta } of samples) {
+      const xyzD50 = toXyz(['prophoto-rgb', ...input, 1], { d50: true });
+      assert.isNotNull(xyzD50);
+      const output = transform.transformXyzD50ToProphotoRgb(xyzD50!);
+      assert.closeTo(output[0], input[0], delta);
+      assert.closeTo(output[1], input[1], delta);
+      assert.closeTo(output[2], input[2], delta);
+    }
+  });
+});
+
+describe('rec2020 transfer function reference check', () => {
+  const toXyz = transform.transformColorFunctionChannelsToXyz;
+
+  it('should match BT.2020 inverse EOTF for linear segment (c = 0.05)', () => {
+    const c = 0.05;
+    const cl = c / 4.5;
+    const res = toXyz(['rec2020', c, c, c, 1]);
+    assert.isNotNull(res);
+    const white = toXyz(['rec2020', 1, 1, 1, 1])!;
+    assert.closeTo(res![0], white[0] * cl, 1e-4);
+    assert.closeTo(res![1], white[1] * cl, 1e-4);
+    assert.closeTo(res![2], white[2] * cl, 1e-4);
+  });
+
+  it('should match BT.2020 inverse EOTF for power segment (c = 0.5)', () => {
+    const ALPHA = 1.09929682680944;
+    const c = 0.5;
+    const cl = Math.pow((c + ALPHA - 1) / ALPHA, 1 / 0.45);
+    const res = toXyz(['rec2020', c, c, c, 1]);
+    assert.isNotNull(res);
+    const white = toXyz(['rec2020', 1, 1, 1, 1])!;
+    assert.closeTo(res![0], white[0] * cl, 1e-4);
+    assert.closeTo(res![1], white[1] * cl, 1e-4);
+    assert.closeTo(res![2], white[2] * cl, 1e-4);
   });
 });

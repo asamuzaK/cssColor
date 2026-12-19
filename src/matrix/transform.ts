@@ -14,7 +14,6 @@ import {
 
 /* Constants */
 import {
-  DEC,
   DEG,
   DEG_HALF,
   DOZ,
@@ -59,9 +58,12 @@ import {
   MATRIX_XYZ_TO_REC2020
 } from './matrix';
 const PROPHOTO_GAMMA = 1.8;
+const PROPHOTO_LINEAR_THRESHOLD = 1 / 512;
+const PROPHOTO_ENCODED_THRESHOLD = 1 / 32;
 const REC2020_ALPHA = 1.09929682680944;
 const REC2020_BETA = 0.018053968510807;
 const REC2020_COEF = 4.5 * REC2020_BETA;
+const REC2020_POW = 1 / 0.45;
 
 /**
  * Validates color component values against specified ranges and length.
@@ -449,26 +451,12 @@ export const transformLinearP3ToP3 = (
 export const transformLinearProphotoToProphoto = (
   prophoto: TriColorChannels
 ): TriColorChannels => {
-  let [r, g, b] = validateColorComponents(prophoto, {
+  const [r, g, b] = validateColorComponents(prophoto, {
     maxLength: TRIA
   });
-  const PROPHOTO_COEF = PROPHOTO_GAMMA / HEX;
-  if (r < PROPHOTO_COEF) {
-    r /= PROPHOTO_GAMMA;
-  } else {
-    r = Math.pow(r, 1 / PROPHOTO_GAMMA);
-  }
-  if (g < PROPHOTO_COEF) {
-    g /= PROPHOTO_GAMMA;
-  } else {
-    g = Math.pow(g, 1 / PROPHOTO_GAMMA);
-  }
-  if (b < PROPHOTO_COEF) {
-    b /= PROPHOTO_GAMMA;
-  } else {
-    b = Math.pow(b, 1 / PROPHOTO_GAMMA);
-  }
-  return [r, g, b];
+  const toChannel = (v: number): number =>
+    v < PROPHOTO_LINEAR_THRESHOLD ? v * HEX : Math.pow(v, 1 / PROPHOTO_GAMMA);
+  return [toChannel(r), toChannel(g), toChannel(b)];
 };
 
 /**
@@ -1114,22 +1102,18 @@ export const transformColorFunctionChannelsToXyz = (
     }
     case 'rec2020': {
       const rgb = [v1, v2, v3].map(c => {
-        let cl;
-        if (c < REC2020_BETA * REC2020_COEF * DEC) {
-          cl = c / (REC2020_COEF * DEC);
-        } else {
-          cl = Math.pow(
-            (c + REC2020_ALPHA - 1) / REC2020_ALPHA,
-            1 / REC2020_COEF
-          );
+        const abs = Math.abs(c);
+        const sign = Math.sign(c);
+        if (abs < REC2020_COEF) {
+          return c / 4.5;
         }
-        return cl;
+        return (
+          sign *
+          Math.pow((abs + REC2020_ALPHA - 1) / REC2020_ALPHA, REC2020_POW)
+        );
       }) as TriColorChannels;
       const xyz = transformMatrix(MATRIX_REC2020_TO_XYZ, rgb);
-      if (d50) {
-        return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
-      }
-      return xyz;
+      return d50 ? transformMatrix(MATRIX_D65_TO_D50, xyz, true) : xyz;
     }
     case 'a98-rgb': {
       const POW_A98 = 563 / 256;
@@ -1144,15 +1128,13 @@ export const transformColorFunctionChannelsToXyz = (
       return xyz;
     }
     case 'prophoto-rgb': {
-      const PROPHOTO_GAMMA = 1.8;
       const rgb = [v1, v2, v3].map(c => {
-        let cl;
-        if (c > 1 / (HEX * DUO)) {
-          cl = Math.pow(c, PROPHOTO_GAMMA);
-        } else {
-          cl = c / HEX;
+        const abs = Math.abs(c);
+        const sign = Math.sign(c);
+        if (abs < PROPHOTO_ENCODED_THRESHOLD) {
+          return c / HEX;
         }
-        return cl;
+        return sign * Math.pow(abs, PROPHOTO_GAMMA);
       }) as TriColorChannels;
       const xyzD50 = transformMatrix(MATRIX_PROPHOTO_TO_XYZ_D50, rgb);
       if (d50) {
