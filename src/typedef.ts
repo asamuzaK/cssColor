@@ -150,6 +150,8 @@ export type Options = Omit<UserOptions, 'format'> &
   SplitValueOptions & {
     /** Forces alpha channel output. */
     alpha?: boolean;
+    /** Caller function name. */
+    caller?: string;
     /** Target color space for output conversion. */
     colorSpace?: ColorSpace;
     /** Adapts XYZ coordinates to the D50 illuminant. */

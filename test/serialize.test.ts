@@ -689,4 +689,18 @@ describe('serialize color value', () => {
     ]);
     assert.deepEqual(func('lab(50 20 12.34567)'), ['lab', 50, 20, 12.3457, 1]);
   });
+
+  it('should handle relative color with nested relative alpha func', () => {
+    assert.deepEqual(func('hsl(from alpha(from red / 0.5) h s l / alpha)'), [
+      'srgb',
+      1,
+      0,
+      0,
+      0.5
+    ]);
+  });
+
+  it('should handle transparent keyword with comment', () => {
+    assert.deepEqual(func('/**/transparent'), ['rgb', 0, 0, 0, 0]);
+  });
 });

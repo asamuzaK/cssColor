@@ -61,13 +61,11 @@ export const serializeHsl = (
 ): SpecifiedColorChannels => {
   const { colorNotation, channels, alpha, syntaxFlags } = value;
   const [c1, c2, c3] = channels;
-  const { format } = opt;
+  const { caller, format } = opt;
   const alphaValue = serializeAlpha(alpha);
   const alphaValueIsNaN = Number.isNaN(alphaValue);
   const preserveNone =
-    format === VAL_MIX ||
-    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
-    syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
+    format === VAL_MIX || syntaxFlags.has(SyntaxFlag.HasNoneKeywords);
   if (preserveNone) {
     return [
       colorNotation,
@@ -80,6 +78,8 @@ export const serializeHsl = (
   const isColorMix =
     syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
     syntaxFlags.has(SyntaxFlag.ColorMix);
+  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
+  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const h = (c1 / DEG) * DOZ;
   const s = Math.min(Math.max(c2, 0), MAX_PCT);
   const l = Math.min(Math.max(c3, 0), MAX_PCT) / MAX_PCT;
@@ -90,12 +90,21 @@ export const serializeHsl = (
   const r = l - sa * Math.max(Math.min(rk - TRIA, TRIA ** POW_SQR - rk, 1), -1);
   const g = l - sa * Math.max(Math.min(gk - TRIA, TRIA ** POW_SQR - gk, 1), -1);
   const b = l - sa * Math.max(Math.min(bk - TRIA, TRIA ** POW_SQR - bk, 1), -1);
-  if (isColorMix) {
+  if (isColorMix || isRelativeAlpha || isRelativeColor) {
     return [
       'srgb',
       Math.min(Math.max(roundToPrecision(r, HEX), 0), 1),
       Math.min(Math.max(roundToPrecision(g, HEX), 0), 1),
       Math.min(Math.max(roundToPrecision(b, HEX), 0), 1),
+      alphaValue
+    ];
+  }
+  if (caller === 'serializeHwb') {
+    return [
+      'rgb',
+      Math.min(Math.max(r * MAX_RGB, 0), MAX_RGB),
+      Math.min(Math.max(g * MAX_RGB, 0), MAX_RGB),
+      Math.min(Math.max(b * MAX_RGB, 0), MAX_RGB),
       alphaValue
     ];
   }
@@ -124,9 +133,7 @@ export const serializeHwb = (
   const alphaValue = serializeAlpha(alpha);
   const alphaValueIsNaN = Number.isNaN(alphaValue);
   const preserveNone =
-    format === VAL_MIX ||
-    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
-    syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
+    format === VAL_MIX || syntaxFlags.has(SyntaxFlag.HasNoneKeywords);
   if (preserveNone) {
     return [
       colorNotation,
@@ -140,6 +147,8 @@ export const serializeHwb = (
     syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
     syntaxFlags.has(SyntaxFlag.ColorMix);
   const h = c1;
+  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
+  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const wh = c2 / MAX_PCT;
   const bk = c3 / MAX_PCT;
   if (wh + bk >= 1) {
@@ -150,14 +159,20 @@ export const serializeHwb = (
     const v = roundToPrecision((wh / (wh + bk)) * MAX_RGB, OCT);
     return ['rgb', v, v, v, serializeAlpha(alpha as number)];
   }
-  const factor = (1 - wh - bk) / MAX_RGB;
-  const [, r, g, b] = serializeHsl({
-    colorNotation: 'hsl',
-    channels: [h, 100, 50],
-    alpha: 1,
-    syntaxFlags: new Set()
-  } as ColorData) as ComputedColorChannels;
-  if (isColorMix) {
+  const scale = 1 - wh - bk;
+  const factor = scale / MAX_RGB;
+  const [, r, g, b] = serializeHsl(
+    {
+      colorNotation: 'hsl',
+      channels: [h, 100, 50],
+      alpha: 1,
+      syntaxFlags: new Set()
+    } as ColorData,
+    {
+      caller: 'serializeHwb'
+    }
+  ) as ComputedColorChannels;
+  if (isColorMix || isRelativeAlpha || isRelativeColor) {
     return [
       'srgb',
       Math.min(Math.max(roundToPrecision(r * factor + wh, HEX), 0), 1),
@@ -244,10 +259,11 @@ export const serializeColorValue = (
   const [c1, c2, c3] = channels;
   const preserveNone =
     format === VAL_MIX ||
-    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
-    syntaxFlags.has(SyntaxFlag.RelativeColorSyntax) ||
+    syntaxFlags.has(SyntaxFlag.ColorMix) ||
     syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
-    syntaxFlags.has(SyntaxFlag.ColorMix);
+    syntaxFlags.has(SyntaxFlag.HasNoneKeywords);
+  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
+  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const alphaValue = serializeAlpha(alpha);
   const alphaValueIsNaN = Number.isNaN(alphaValue);
   switch (colorNotation) {
@@ -258,7 +274,12 @@ export const serializeColorValue = (
       return serializeHwb(parsedValue, opt);
     }
     case 'rgb': {
-      if (preserveNone || colorSpace === 'srgb') {
+      if (
+        preserveNone ||
+        isRelativeAlpha ||
+        isRelativeColor ||
+        colorSpace === 'srgb'
+      ) {
         return [
           'srgb',
           Number.isNaN(c1)

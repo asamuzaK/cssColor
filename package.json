@@ -70,6 +70,7 @@
     "knip": "knip",
     "lint": "eslint . --fix",
     "publint": "publint --strict",
+    "sync:wpt": "node ./scripts/sync-wpt.js",
     "test": "npm run lint && npm run test:types && npm run test:unit",
     "test:types": "tsc",
     "test:unit": "vitest"
