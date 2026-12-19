@@ -247,6 +247,41 @@ describe('resolve specified value', () => {
     );
   });
 
+  it('should resolve contrast-color() expressions', () => {
+    assert.strictEqual(
+      func('contrast-color(red)', { format: VAL_SPEC }),
+      'contrast-color(red)'
+    );
+    assert.strictEqual(
+      func('CONTRAST-COLOR(#0000ff)', { format: VAL_SPEC }),
+      'contrast-color(rgb(0, 0, 255))'
+    );
+    assert.strictEqual(
+      func('contrast-color(var(--bg-color))', { format: VAL_SPEC }),
+      'contrast-color(var(--bg-color))'
+    );
+    assert.strictEqual(
+      func('contrast-color(color-mix(in srgb, red, blue))', {
+        format: VAL_SPEC
+      }),
+      'contrast-color(color-mix(in srgb, red, blue))'
+    );
+    assert.strictEqual(func('contrast-color()', { format: VAL_SPEC }), '');
+    assert.strictEqual(func('contrast-color(   )', { format: VAL_SPEC }), '');
+    assert.strictEqual(
+      func('contrast-color(invalid)', { format: VAL_SPEC }),
+      ''
+    );
+    assert.strictEqual(
+      func('contrast-color(red, blue)', { format: VAL_SPEC }),
+      ''
+    );
+    assert.strictEqual(
+      func('contrast-color(red', { format: VAL_SPEC }),
+      'contrast-color(red)'
+    );
+  });
+
   it('should resolve calc() expressions', () => {
     assert.strictEqual(
       func('rgb(calc(100 + 55), 0, 0)', { format: VAL_SPEC }),

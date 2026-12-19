@@ -17,6 +17,7 @@ const NAMESPACE = 'specified-value';
 
 /* regexp */
 const REG_FN_COLOR = /^color\(/i;
+const REG_FN_CONTRAST_COLOR = /^contrast-color\(/i;
 const REG_FN_LIGHT_DARK = /^light-dark\(/i;
 const REG_FN_MIX = /^color-mix\(/i;
 const REG_FN_REL = new RegExp(SYN_FN_REL, 'i');
@@ -164,7 +165,7 @@ export const resolveSpecifiedValue = (
     return resolvedValue;
   }
   // light-dark() resolution
-  if (REG_FN_LIGHT_DARK.test(value) && value.endsWith(')')) {
+  if (REG_FN_LIGHT_DARK.test(value)) {
     const colorParts = value.replace(REG_FN_LIGHT_DARK, '').replace(/\)$/, '');
     const [light, dark] = splitValue(colorParts, {
       delimiter: ','
@@ -178,6 +179,17 @@ export const resolveSpecifiedValue = (
     const darkColor = resolveSpecifiedValue(dark, options);
     const res =
       lightColor && darkColor ? `light-dark(${lightColor}, ${darkColor})` : '';
+    setCache(cacheKey, res);
+    return res;
+  }
+  // contrast-color() resolution
+  if (REG_FN_CONTRAST_COLOR.test(value)) {
+    const colorPart = value
+      .replace(REG_FN_CONTRAST_COLOR, '')
+      .replace(/\)$/, '')
+      .trim();
+    const resolvedColor = resolveSpecifiedValue(colorPart, options);
+    const res = resolvedColor ? `contrast-color(${resolvedColor})` : '';
     setCache(cacheKey, res);
     return res;
   }
