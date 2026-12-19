@@ -107,8 +107,7 @@ describe('#170', () => {
     assert.strictEqual(resolved, 'color(display-p3-linear 0 0 0)');
   });
 
-  // TODO: https://github.com/asamuzaK/cssColor/issues/181
-  it.skip('should get result', () => {
+  it('should get result', () => {
     const resolved = resolve('contrast-color(pink)');
     assert.strictEqual(resolved, 'rgb(0, 0, 0)');
   });
