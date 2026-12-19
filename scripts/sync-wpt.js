@@ -11,7 +11,7 @@ const WPT_API_TREE =
   'https://api.github.com/repos/web-platform-tests/wpt/git/trees/master?recursive=1';
 const WPT_RAW_BASE =
   'https://raw.githubusercontent.com/web-platform-tests/wpt/master/';
-const OUTPUT_FILE = path.resolve('test/wpt-color.test.js');
+const OUTPUT_FILE_COMPUTED = path.resolve('test/wpt-computed-color.test.js');
 const WPT_HTML_DIR = path.resolve('test/wpt');
 const IGNORE_PATTERNS = [
   /currentcolor/i,
@@ -31,7 +31,8 @@ const syncWptTests = async () => {
     .filter(
       item =>
         item.path.startsWith('css/css-color/parsing/') &&
-        item.path.includes('color-computed')
+        (item.path.includes('color-computed') ||
+          item.path.includes('out-of-gamut'))
     )
     .map(item => item.path);
 
@@ -114,7 +115,7 @@ const syncWptTests = async () => {
   }
   const lines = [
     '/**',
-    ' * wpt-color.test.js',
+    ' * wpt-computed-color.test.js',
     ' * Auto-generated WPT css-color tests',
     ' */',
     '',
@@ -146,9 +147,9 @@ const syncWptTests = async () => {
     }
     lines.push('});', '');
   }
-  await fs.writeFile(OUTPUT_FILE, lines.join('\n'), 'utf8');
+  await fs.writeFile(OUTPUT_FILE_COMPUTED, lines.join('\n'), 'utf8');
   console.log(
-    `Saved HTML files to ${WPT_HTML_DIR} and generated ${OUTPUT_FILE} with ${suites.length} test suites.`
+    `Saved HTML files to ${WPT_HTML_DIR} and generated ${OUTPUT_FILE_COMPUTED} with ${suites.length} test suites.`
   );
 };
 
