@@ -113,12 +113,12 @@ A collection of color conversion utilities.
 | :-------------- | :-------------- | :-------------- | :-------------- |
 | `convert.colorToA98Rgb(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to Adobe RGB (1998) channels: `[r, g, b, alpha]`. |
 | `convert.colorToDisplayP3(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to Display P3 channels: `[r, g, b, alpha]`. |
+| `convert.colorToDisplayP3Linear(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to Display P3 linear channels: `[r, g, b, alpha]`. |
 | `convert.colorToHex(value, opt?)` | `string \| null` | `opt.alpha` `<boolean>`<br>_(+ see `resolve` options)_ | Returns `#rrggbb` or `#rrggbbaa` (if `opt.alpha` is true). |
 | `convert.colorToHsl(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to HSL channels: `[h, s, l, alpha]`. |
 | `convert.colorToHwb(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to HWB channels: `[h, w, b, alpha]`. |
 | `convert.colorToLab(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to CIE LAB channels: `[l, a, b, alpha]`. |
 | `convert.colorToLch(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to CIE LCH channels: `[l, c, h, alpha]`. |
-| `convert.colorToLinearP3(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to linear Display P3 channels: `[r, g, b, alpha]`. |
 | `convert.colorToOklab(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to Oklab channels: `[l, a, b, alpha]`. |
 | `convert.colorToOklch(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to Oklch channels: `[l, c, h, alpha]`. |
 | `convert.colorToProphotoRgb(value, opt?)` | `number[]` | _See `resolve` options_ | Converts to ProPhoto RGB channels: `[r, g, b, alpha]`. |
