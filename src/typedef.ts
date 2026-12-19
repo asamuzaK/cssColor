@@ -163,6 +163,11 @@ export type Options = Omit<UserOptions, 'format'> &
   };
 
 /**
+ * Converts a single color channel using a transfer curve.
+ */
+export type ChannelCurveFn = (value: number) => number;
+
+/**
  * Three-element color channel tuple [x, y, z].
  */
 export type TriColorChannels = [x: number, y: number, z: number];

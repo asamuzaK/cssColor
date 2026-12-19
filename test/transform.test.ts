@@ -351,6 +351,196 @@ describe('transform matrix', () => {
   });
 });
 
+describe('map tri channels', () => {
+  const func = transform.mapTriChannels;
+
+  it('should apply the transfer function to each channel in order', () => {
+    const res = func([0.1, 0.2, 0.3], v => v * 2);
+    assert.deepStrictEqual(res, [0.2, 0.4, 0.6]);
+  });
+
+  it('should pass each channel value and return a new tuple without mutating input', () => {
+    const input: [number, number, number] = [1, 2, 3];
+    const seen: number[] = [];
+    const res = func(input, v => {
+      seen.push(v);
+      return v + 10;
+    });
+    assert.deepStrictEqual(seen, [1, 2, 3]);
+    assert.deepStrictEqual(res, [11, 12, 13]);
+    assert.deepStrictEqual(input, [1, 2, 3]);
+    assert.notStrictEqual(res, input);
+  });
+
+  it('should work with exported channel transfer helpers', () => {
+    assert.deepStrictEqual(
+      func([0, 0.5, 1], transform.srgbOetfChannel).map(v =>
+        Number(v.toFixed(6))
+      ),
+      [0, 0.735357, 1]
+    );
+    assert.deepStrictEqual(
+      func([0, 0.0005, 0.5], transform.prophotoOetfChannel).map(v =>
+        Number(v.toFixed(6))
+      ),
+      [0, 0.008, 0.680395]
+    );
+  });
+});
+
+describe('clamp01', () => {
+  const func = transform.clamp01;
+
+  it('should return the value unchanged when within [0, 1]', () => {
+    assert.strictEqual(func(0), 0);
+    assert.strictEqual(func(0.5), 0.5);
+    assert.strictEqual(func(1), 1);
+  });
+
+  it('should clamp negative values to 0', () => {
+    assert.strictEqual(func(-0.001), 0);
+    assert.strictEqual(func(-100), 0);
+    assert.strictEqual(func(-Infinity), 0);
+  });
+
+  it('should clamp values greater than 1 to 1', () => {
+    assert.strictEqual(func(1.001), 1);
+    assert.strictEqual(func(255), 1);
+    assert.strictEqual(func(Infinity), 1);
+  });
+
+  it('should normalize -0 to +0 at the lower boundary', () => {
+    assert.strictEqual(Object.is(func(-0), 0), true);
+  });
+
+  it('should return NaN when given NaN', () => {
+    assert.isNaN(func(NaN));
+  });
+});
+
+describe('srgb eotf channel', () => {
+  const func = transform.srgbEotfChannel;
+
+  it('should return 0 for 0 and -0', () => {
+    assert.strictEqual(func(0), 0);
+    assert.strictEqual(Object.is(func(-0), -0), true);
+  });
+
+  it('should apply linear division for values at or below the threshold (0.04045)', () => {
+    const threshold = 0.04045;
+    assert.closeTo(func(threshold), threshold / 12.92, 1e-12);
+    assert.closeTo(func(0.02), 0.02 / 12.92, 1e-12);
+  });
+
+  it('should apply power curve for values above the threshold', () => {
+    const val = 0.5;
+    const expected = Math.pow((val + 0.055) / 1.055, 2.4);
+    assert.closeTo(func(val), expected, 1e-12);
+    assert.closeTo(func(1), 1, 1e-12);
+  });
+
+  it('should preserve sign for negative values in both linear and power regions', () => {
+    const negLinear = -0.02;
+    assert.closeTo(func(negLinear), negLinear / 12.92, 1e-12);
+
+    const negPower = -0.5;
+    const expectedNegPower = -Math.pow((0.5 + 0.055) / 1.055, 2.4);
+    assert.closeTo(func(negPower), expectedNegPower, 1e-12);
+  });
+
+  it('should return NaN when given NaN', () => {
+    assert.isNaN(func(NaN));
+  });
+});
+
+describe('srgb oetf channel', () => {
+  const func = transform.srgbOetfChannel;
+
+  it('should return 0 for 0 and -0', () => {
+    assert.strictEqual(func(0), 0);
+    assert.strictEqual(Object.is(func(-0), -0), true);
+  });
+
+  it('should apply linear multiplication for values at or below the threshold', () => {
+    const threshold = 809 / 258400;
+    assert.closeTo(func(threshold), threshold * 12.92, 1e-12);
+    assert.closeTo(func(0.001), 0.001 * 12.92, 1e-12);
+  });
+
+  it('should apply power curve for values above the threshold', () => {
+    const val = 0.5;
+    const expected = Math.pow(val, 1 / 2.4) * 1.055 - 0.055;
+    assert.closeTo(func(val), expected, 1e-12);
+    assert.closeTo(func(1), 1, 1e-6);
+  });
+
+  it('should return NaN when given NaN', () => {
+    assert.isNaN(func(NaN));
+  });
+});
+
+describe('rec2020 oetf channel', () => {
+  const func = transform.rec2020OetfChannel;
+
+  it('should return 0 for 0 and -0', () => {
+    assert.strictEqual(func(0), 0);
+    assert.strictEqual(Object.is(func(-0), -0), true);
+  });
+
+  it('should apply linear multiplication for values below the threshold', () => {
+    const beta = 0.018053968510807;
+    const coef = 4.5 * beta;
+    assert.closeTo(func(0.01), 0.01 * 4.5, 1e-12);
+    assert.closeTo(func(coef / 2), (coef / 2) * 4.5, 1e-12);
+  });
+
+  it('should apply power curve for values at or above the threshold', () => {
+    const alpha = 1.09929682680944;
+    const beta = 0.018053968510807;
+    const coef = 4.5 * beta;
+    const expectedAtThreshold = alpha * Math.pow(coef, 0.45) - (alpha - 1);
+    assert.closeTo(func(coef), expectedAtThreshold, 1e-12);
+
+    const val = 0.5;
+    const expected = alpha * Math.pow(val, 0.45) - (alpha - 1);
+    assert.closeTo(func(val), expected, 1e-12);
+    assert.closeTo(func(1), 1, 1e-6);
+  });
+
+  it('should return NaN when given NaN', () => {
+    assert.isNaN(func(NaN));
+  });
+});
+
+describe('prophoto oetf channel', () => {
+  const func = transform.prophotoOetfChannel;
+
+  it('should return 0 for 0 and -0', () => {
+    assert.strictEqual(func(0), 0);
+    assert.strictEqual(Object.is(func(-0), -0), true);
+  });
+
+  it('should apply linear multiplication for values below the threshold (1 / 512)', () => {
+    const threshold = 1 / 512;
+    assert.closeTo(func(0.0005), 0.0005 * 16, 1e-12);
+    assert.closeTo(func(threshold / 2), (threshold / 2) * 16, 1e-12);
+  });
+
+  it('should apply power curve for values at or above the threshold', () => {
+    const threshold = 1 / 512;
+    const gamma = 1.8;
+    assert.closeTo(func(threshold), Math.pow(threshold, 1 / gamma), 1e-12);
+
+    const val = 0.5;
+    assert.closeTo(func(val), Math.pow(val, 1 / gamma), 1e-12);
+    assert.closeTo(func(1), 1, 1e-12);
+  });
+
+  it('should return NaN when given NaN', () => {
+    assert.isNaN(func(NaN));
+  });
+});
+
 describe('transform srgb to linear rgb', () => {
   const func = transform.transformSrgbToLinearRgb;
 
