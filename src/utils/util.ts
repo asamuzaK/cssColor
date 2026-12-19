@@ -4,7 +4,6 @@
 
 import { ColorData, color as colorParser } from '@csstools/css-color-parser';
 import {
-  ComponentValue,
   isCommentNode,
   isWhitespaceNode,
   parseComponentValue,
@@ -24,6 +23,7 @@ import { isString } from './common';
 import {
   DEC,
   DOZ,
+  EPSILON,
   HEX,
   MAX_LENGTH,
   MAX_LENGTH_EXTEND,
@@ -265,22 +265,23 @@ export const roundToPrecision = (value: number, bit: number = 0): number => {
   if (bit < 0 || bit > HEX) {
     throw new RangeError(`${bit} is not between 0 and ${HEX}.`);
   }
+  const adjustedValue = value + (value % 1 === 0 ? 0 : EPSILON);
   if (bit === 0) {
-    return Math.round(value);
+    return Math.round(adjustedValue);
   }
   switch (bit) {
     case DOZ: {
-      return parseFloat(value.toPrecision(5));
+      return parseFloat(adjustedValue.toPrecision(5));
     }
     case DEC: {
-      return parseFloat(value.toPrecision(4));
+      return parseFloat(adjustedValue.toPrecision(4));
     }
     case OCT: {
-      return parseFloat(value.toPrecision(3));
+      return parseFloat(adjustedValue.toPrecision(3));
     }
     case HEX:
     default: {
-      return parseFloat(value.toPrecision(6));
+      return parseFloat(adjustedValue.toPrecision(6));
     }
   }
 };
@@ -417,7 +418,21 @@ export const parseHexAlpha = (value: string): number => {
  */
 export const parseColorGeneric = (value: string): ColorData | null => {
   const tokens = tokenize({ css: value });
-  const parsed = colorParser(parseComponentValue(tokens) as ComponentValue);
+  let componentValue = parseComponentValue(tokens);
+  if (!componentValue) {
+    const newTokens = [];
+    for (const token of tokens) {
+      const [type] = token;
+      if (type !== COMMENT) {
+        newTokens.push(token);
+      }
+    }
+    componentValue = parseComponentValue(newTokens);
+    if (!componentValue) {
+      return null;
+    }
+  }
+  const parsed = colorParser(componentValue);
   if (!parsed) {
     return null;
   }

@@ -30,6 +30,7 @@ import { resolveSpecifiedValue } from './specified-value';
 /* constants */
 import {
   MAX_RGB,
+  NONE,
   SYN_COLOR_TYPE,
   SYN_FN_VAR,
   SYN_MIX,
@@ -350,15 +351,25 @@ export const resolveColor = (
     default: {
       const [cs, c1, c2, c3, alpha] = serializedValue as SpecifiedColorChannels;
       if (cs === 'rgb') {
+        const r = Math.round(Number(c1));
+        const g = Math.round(Number(c2));
+        const b = Math.round(Number(c3));
         finalRes =
           alpha === 1
-            ? `${cs}(${c1}, ${c2}, ${c3})`
-            : `${cs}a(${c1}, ${c2}, ${c3}, ${alpha})`;
+            ? `${cs}(${r}, ${g}, ${b})`
+            : `${cs}a(${r}, ${g}, ${b}, ${alpha})`;
       } else if (['lab', 'lch', 'oklab', 'oklch'].includes(cs)) {
         finalRes =
           alpha === 1
             ? `${cs}(${c1} ${c2} ${c3})`
             : `${cs}(${c1} ${c2} ${c3} / ${alpha})`;
+      } else if (['hsl', 'hwb'].includes(cs)) {
+        const v2 = c2 === NONE ? NONE : `${c2}%`;
+        const v3 = c3 === NONE ? NONE : `${c3}%`;
+        finalRes =
+          alpha === 1
+            ? `${cs}(${c1} ${v2} ${v3})`
+            : `${cs}(${c1} ${v2} ${v3} / ${alpha})`;
       } else {
         finalRes =
           alpha === 1
