@@ -1,0 +1,993 @@
+/**
+ * sync-wpt.mjs
+ * HTML AST (<script>) + JS AST (ESTree) based WPT css-color extractor.
+ */
+/* eslint-disable no-await-in-loop, no-template-curly-in-string */
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { parse as parseHtml } from 'parse5';
+import { parseScript } from 'meriyah';
+
+const WPT_API_TREE =
+  'https://api.github.com/repos/web-platform-tests/wpt/git/trees/master?recursive=1';
+const WPT_RAW_BASE =
+  'https://raw.githubusercontent.com/web-platform-tests/wpt/master/';
+
+const CONFIG = {
+  htmlDir: path.resolve('test/wpt/html'),
+  jsDir: path.resolve('test/wpt/js'),
+  reportPath: path.resolve('test/wpt/sync-report.json'),
+  userAgent: 'asamuzakjp-sync-wpt/1.0',
+  resolveOptions: { format: 'specifiedValue' },
+  targetPrefix: 'css/css-color/parsing/'
+};
+
+const COMPUTED_VALUE_HELPERS = new Set([
+  'fuzzy_test_computed_color',
+  'test_computed_value'
+]);
+
+const SPECIFIED_VALUE_HELPERS = new Set([
+  'fuzzy_test_valid_color',
+  'test_valid_value',
+  'test_invalid_value'
+]);
+
+const FUZZY_HELPERS = new Set([
+  'fuzzy_test_computed_color',
+  'fuzzy_test_valid_color'
+]);
+
+const TARGET_CALLS = new Set([
+  ...SPECIFIED_VALUE_HELPERS,
+  ...COMPUTED_VALUE_HELPERS
+]);
+
+const SKIP_KEYS = [
+  /\bcurrentcolor\b/i,
+  /\blight-dark\(/i,
+  /\bvar\(/i,
+  /\bcalc\(/i,
+  /\dcq(?:[bhiw]|max|min)/i,
+  /\dem/i
+];
+
+const SYSTEM_COLOR_KEYS = [
+  /\b(?:accentcolor|canvas|field|highlight|mark|selecteditem)(?:text)?\b/i,
+  /\b(?:active|gray|link|visited)text\b/i,
+  /\bbutton(?:border|face|text)\b/i
+];
+
+/**
+ * Determine whether a test case should be skipped.
+ * @param testCase - IR test case descriptor.
+ * @returns True if the test case should be skipped.
+ */
+const shouldSkipCase = testCase => {
+  const { input, expected, format } = testCase;
+  const isSystemColor = SYSTEM_COLOR_KEYS.some(
+    re => re.test(input) || (typeof expected === 'string' && re.test(expected))
+  );
+  if (isSystemColor) {
+    return true;
+  }
+  if (format === 'specifiedValue') {
+    return false;
+  }
+  return SKIP_KEYS.some(
+    re => re.test(input) || (typeof expected === 'string' && re.test(expected))
+  );
+};
+
+/**
+ * Fetch WPT target file paths from GitHub Tree API.
+ * @returns Target WPT HTML paths relative to repo root
+ */
+async function fetchTargetPaths() {
+  const res = await fetch(WPT_API_TREE, {
+    headers: { 'User-Agent': CONFIG.userAgent }
+  });
+  if (!res.ok) {
+    throw new Error(`GitHub Tree API failed: ${res.status} ${res.statusText}`);
+  }
+  const data = await res.json();
+  if (data) {
+    await fs.rm(CONFIG.htmlDir, { recursive: true, force: true });
+    await fs.rm(CONFIG.jsDir, { recursive: true, force: true });
+    await fs.mkdir(CONFIG.htmlDir, { recursive: true });
+    await fs.mkdir(CONFIG.jsDir, { recursive: true });
+  }
+  return data.tree
+    .filter(
+      item =>
+        item.type === 'blob' &&
+        item.path.startsWith(CONFIG.targetPrefix) &&
+        item.path.endsWith('.html') &&
+        !item.path.includes('tentative') &&
+        !item.path.includes('opacity-')
+    )
+    .map(item => item.path);
+}
+
+/**
+ * Walk parse5 AST and collect inline/external script descriptors.
+ * @param document - Parsed parse5 document node
+ * @returns Inline scripts and external src URLs
+ */
+function extractScriptsFromHtml(document) {
+  const inline = [];
+  const srcs = [];
+
+  const visit = node => {
+    if (node.nodeName === 'script') {
+      const srcAttr = node.attrs?.find(a => a.name === 'src');
+      if (srcAttr?.value) {
+        srcs.push(srcAttr.value);
+      } else {
+        const text = (node.childNodes ?? [])
+          .filter(c => c.nodeName === '#text')
+          .map(c => c.value)
+          .join('');
+        if (text.trim()) {
+          inline.push(text);
+        }
+      }
+    }
+    for (const child of node.childNodes ?? []) {
+      visit(child);
+    }
+  };
+
+  visit(document);
+  return { inline, srcs };
+}
+
+/**
+ * Convert a Meriyah/ESTree regex Literal node into a RegExp instance.
+ * @param node - ESTree Literal node
+ * @returns RegExp instance or null
+ */
+function toRegExpLiteral(node) {
+  if (node?.type !== 'Literal' || !node.regex) {
+    return null;
+  }
+  return new RegExp(node.regex.pattern, node.regex.flags);
+}
+
+/**
+ * Evaluate simple equality checks used in WPT colorSpace loops.
+ * @param node - ESTree BinaryExpression node
+ * @param env - Current variable bindings
+ * @returns Boolean comparison result or failure reason
+ */
+function evalBinaryTest(node, env) {
+  if (node?.type !== 'BinaryExpression') {
+    return { ok: false, reason: 'unsupported:BinaryExpression' };
+  }
+  const left = evalStaticNode(node.left, env);
+  const right = evalStaticNode(node.right, env);
+  if (!left.ok || !right.ok) {
+    return { ok: false, reason: 'template-expressions' };
+  }
+  if (node.operator === '==' || node.operator === '===') {
+    return { ok: true, value: left.value === right.value };
+  }
+  if (node.operator === '!=' || node.operator === '!==') {
+    return { ok: true, value: left.value !== right.value };
+  }
+  return { ok: false, reason: `binary:${node.operator}` };
+}
+
+/**
+ * Evaluate String.prototype.replace on a statically evaluated receiver.
+ * @param node - ESTree CallExpression node
+ * @param env - Current lexical/loop variable bindings
+ * @returns Evaluated string or failure reason
+ */
+function evalStringReplaceCall(node, env) {
+  const callee = node.callee;
+  if (
+    callee?.type !== 'MemberExpression' ||
+    callee.computed ||
+    callee.property?.type !== 'Identifier' ||
+    callee.property.name !== 'replace'
+  ) {
+    return { ok: false, reason: 'unsupported:CallExpression' };
+  }
+
+  const targetRes = evalStaticNode(callee.object, env);
+  if (!targetRes.ok) {
+    return targetRes;
+  }
+  if (typeof targetRes.value !== 'string') {
+    return { ok: false, reason: 'replace:non-string-target' };
+  }
+
+  const args = node.arguments ?? [];
+  if (args.length < 2) {
+    return { ok: false, reason: 'replace:missing-args' };
+  }
+
+  const patternNode = args[0];
+  const regex = toRegExpLiteral(patternNode);
+  let pattern = regex;
+  if (!pattern) {
+    const patRes = evalStaticNode(patternNode, env);
+    if (!patRes.ok) {
+      return patRes;
+    }
+    pattern = String(patRes.value);
+  }
+
+  const replRes = evalStaticNode(args[1], env);
+  if (!replRes.ok) {
+    return replRes;
+  }
+
+  return {
+    ok: true,
+    value: targetRes.value.replace(pattern, String(replRes.value))
+  };
+}
+
+/**
+ * Evaluate a pure ESTree literal/array/template node with optional bindings.
+ * @param node - ESTree expression node
+ * @param env - Current lexical/loop variable bindings
+ * @returns Evaluated value or failure reason
+ */
+function evalStaticNode(node, env = new Map()) {
+  if (!node) {
+    return { ok: false, reason: 'missing-node' };
+  }
+  switch (node.type) {
+    case 'Literal': {
+      const regex = toRegExpLiteral(node);
+      if (regex) {
+        return { ok: true, value: regex };
+      }
+      return { ok: true, value: node.value };
+    }
+    case 'Identifier': {
+      if (env.has(node.name)) {
+        return { ok: true, value: env.get(node.name) };
+      }
+      return { ok: false, reason: `unsupported:Identifier:${node.name}` };
+    }
+    case 'TemplateLiteral': {
+      let out = node.quasis[0]?.value.cooked ?? '';
+      for (let i = 0; i < node.expressions.length; i += 1) {
+        const exprRes = evalStaticNode(node.expressions[i], env);
+        if (!exprRes.ok) {
+          return { ok: false, reason: 'template-expressions' };
+        }
+        out += String(exprRes.value);
+        out += node.quasis[i + 1]?.value.cooked ?? '';
+      }
+      return { ok: true, value: out };
+    }
+    case 'ConditionalExpression': {
+      const testRes = evalBinaryTest(node.test, env);
+      if (!testRes.ok) {
+        return testRes;
+      }
+      return evalStaticNode(
+        testRes.value ? node.consequent : node.alternate,
+        env
+      );
+    }
+    case 'UnaryExpression': {
+      if (node.operator === '!') {
+        const inner = evalStaticNode(node.argument, env);
+        if (inner.ok) {
+          return { ok: true, value: !inner.value };
+        }
+      }
+      if (node.operator === '-' || node.operator === '+') {
+        const inner = evalStaticNode(node.argument, env);
+        if (inner.ok && typeof inner.value === 'number') {
+          return {
+            ok: true,
+            value: node.operator === '-' ? -inner.value : inner.value
+          };
+        }
+      }
+      return { ok: false, reason: `unary:${node.operator}` };
+    }
+    case 'CallExpression':
+      return evalStringReplaceCall(node, env);
+    case 'ObjectExpression': {
+      const obj = {};
+      for (const prop of node.properties ?? []) {
+        if (prop.type !== 'Property' || prop.kind !== 'init') {
+          return { ok: false, reason: `unsupported:Property:${prop.type}` };
+        }
+        let key;
+        if (prop.computed) {
+          const keyRes = evalStaticNode(prop.key, env);
+          if (!keyRes.ok) {
+            return keyRes;
+          }
+          key = String(keyRes.value);
+        } else if (prop.key?.type === 'Identifier') {
+          key = prop.key.name;
+        } else if (prop.key?.type === 'Literal') {
+          key = String(prop.key.value);
+        } else {
+          return { ok: false, reason: 'unsupported:PropertyKey' };
+        }
+        const valRes = evalStaticNode(prop.value, env);
+        if (!valRes.ok) {
+          return valRes;
+        }
+        obj[key] = valRes.value;
+      }
+      return { ok: true, value: obj };
+    }
+    case 'MemberExpression': {
+      if (node.optional) {
+        return { ok: false, reason: 'unsupported:OptionalMemberExpression' };
+      }
+      const objRes = evalStaticNode(node.object, env);
+      if (!objRes.ok) {
+        return objRes;
+      }
+      const target = objRes.value;
+      if (target === null || target === undefined) {
+        return { ok: false, reason: 'member:nullish-object' };
+      }
+
+      let propKey;
+      if (node.computed) {
+        const propRes = evalStaticNode(node.property, env);
+        if (!propRes.ok) {
+          return propRes;
+        }
+        propKey = propRes.value;
+      } else if (node.property?.type === 'Identifier') {
+        propKey = node.property.name;
+      } else {
+        return { ok: false, reason: 'unsupported:MemberProperty' };
+      }
+
+      if (Array.isArray(target)) {
+        if (typeof propKey !== 'number' || !Number.isInteger(propKey)) {
+          return { ok: false, reason: 'member:non-integer-index' };
+        }
+        if (propKey < 0 || propKey >= target.length) {
+          return { ok: false, reason: 'member:index-out-of-bounds' };
+        }
+        return { ok: true, value: target[propKey] };
+      }
+
+      if (typeof target === 'object') {
+        const key = String(propKey);
+        if (!Object.hasOwn(target, key)) {
+          return { ok: false, reason: `member:missing-key:${key}` };
+        }
+        return { ok: true, value: target[key] };
+      }
+
+      if (typeof target === 'string' && propKey === 'length') {
+        return { ok: true, value: target.length };
+      }
+
+      return {
+        ok: false,
+        reason: `member:unsupported-target:${typeof target}`
+      };
+    }
+    case 'BinaryExpression': {
+      const left = evalStaticNode(node.left, env);
+      const right = evalStaticNode(node.right, env);
+      if (!left.ok || !right.ok) {
+        return { ok: false, reason: 'template-expressions' };
+      }
+      if (typeof left.value !== 'number' || typeof right.value !== 'number') {
+        return { ok: false, reason: `binary-types:${node.operator}` };
+      }
+      switch (node.operator) {
+        case '+':
+          return { ok: true, value: left.value + right.value };
+        case '-':
+          return { ok: true, value: left.value - right.value };
+        case '*':
+          return { ok: true, value: left.value * right.value };
+        case '/':
+          if (right.value === 0) {
+            return { ok: false, reason: 'binary:div-by-zero' };
+          }
+          return { ok: true, value: left.value / right.value };
+        default:
+          return { ok: false, reason: `binary:${node.operator}` };
+      }
+    }
+    case 'ArrayExpression': {
+      const values = [];
+      for (const el of node.elements) {
+        if (el?.type === 'SpreadElement') {
+          const spreadRes = evalStaticNode(el.argument, env);
+          if (!spreadRes.ok) {
+            return spreadRes;
+          }
+          if (!Array.isArray(spreadRes.value)) {
+            return { ok: false, reason: 'spread:non-array' };
+          }
+          values.push(...spreadRes.value);
+          continue;
+        }
+        const res = evalStaticNode(el, env);
+        if (!res.ok) {
+          return res;
+        }
+        values.push(res.value);
+      }
+      return { ok: true, value: values };
+    }
+    default:
+      return { ok: false, reason: `unsupported:${node.type}` };
+  }
+}
+
+/**
+ * Resolve argument positions for WPT color helper calls.
+ * @param name - WPT helper function name
+ * @param args - CallExpression argument nodes
+ * @returns Input and expected AST nodes
+ */
+function getHelperArgNodes(name, args) {
+  if (name === 'fuzzy_test_computed_color') {
+    return { inputArg: args[0], expectedArg: args[1] };
+  }
+  if (name === 'fuzzy_test_valid_color') {
+    if (args.length >= 3) {
+      return { inputArg: args[1], expectedArg: args[2] };
+    }
+    return { inputArg: args[0], expectedArg: args[1] };
+  }
+  if (name === 'test_valid_value' || name === 'test_computed_value') {
+    return { inputArg: args[1], expectedArg: args[2] ?? args[1] };
+  }
+  return { inputArg: args[1], expectedArg: undefined };
+}
+
+/**
+ * Map a single WPT helper CallExpression into an IR entry.
+ * @param node - ESTree CallExpression node
+ * @param diag - Per-file diagnostic collector
+ * @param env - Current lexical/loop variable bindings
+ * @returns Mapped IR case or null when unresolved
+ */
+function mapHelperCall(node, diag, env = new Map()) {
+  const name = node.callee.name;
+  const args = node.arguments ?? [];
+
+  if (name === 'test_invalid_value') {
+    const input = evalStaticNode(args[1], env);
+    if (!input.ok) {
+      diag.unresolved.push({
+        kind: name,
+        reason: input.reason,
+        line: node.loc?.start?.line ?? null
+      });
+      return null;
+    }
+    return {
+      kind: name,
+      format: 'specifiedValue',
+      input: String(input.value),
+      expected: '',
+      source: name
+    };
+  }
+
+  const { inputArg, expectedArg } = getHelperArgNodes(name, args);
+  const input = evalStaticNode(inputArg, env);
+  const expected = expectedArg ? evalStaticNode(expectedArg, env) : input;
+
+  if (!input.ok || !expected.ok) {
+    diag.unresolved.push({
+      kind: name,
+      reason: !input.ok
+        ? `input:${input.reason}`
+        : `expected:${expected.reason}`,
+      line: node.loc?.start?.line ?? null
+    });
+    return null;
+  }
+
+  const format = SPECIFIED_VALUE_HELPERS.has(name)
+    ? 'specifiedValue'
+    : 'computedValue';
+
+  return {
+    kind: name,
+    format,
+    input: String(input.value),
+    expected: String(expected.value),
+    fuzzy: FUZZY_HELPERS.has(name),
+    source: name
+  };
+}
+
+/**
+ * Extract single-identifier loop variable name from a ForOfStatement left node.
+ * @param left - ESTree ForOfStatement left node
+ * @returns Loop variable name or null
+ */
+function getForOfBindingName(left) {
+  if (left?.type === 'Identifier') {
+    return left.name;
+  }
+  if (
+    left?.type === 'VariableDeclaration' &&
+    left.declarations.length === 1 &&
+    left.declarations[0].id?.type === 'Identifier'
+  ) {
+    return left.declarations[0].id.name;
+  }
+  return null;
+}
+
+/**
+ * Execute an inline helper function body with bound parameters.
+ * @param fn - Stored FunctionDeclaration descriptor
+ * @param callNode - ESTree CallExpression node
+ * @param env - Caller lexical/loop variable bindings
+ * @param functions - Declared helper functions map
+ * @param diag - Per-file diagnostic collector
+ * @param cases - Output IR case list
+ */
+function inlineFunctionCall(fn, callNode, env, functions, diag, cases) {
+  const nextEnv = new Map(env);
+  const callArgs = callNode.arguments ?? [];
+
+  for (let i = 0; i < fn.params.length; i += 1) {
+    const param = fn.params[i];
+    if (param?.type !== 'Identifier') {
+      continue;
+    }
+    if (i < callArgs.length) {
+      const evaluated = evalStaticNode(callArgs[i], env);
+      if (evaluated.ok) {
+        nextEnv.set(param.name, evaluated.value);
+      } else {
+        nextEnv.set(param.name, undefined);
+      }
+    } else {
+      nextEnv.set(param.name, undefined);
+    }
+  }
+
+  executeStatements(fn.body.body ?? [], nextEnv, functions, diag, cases);
+}
+
+/**
+ * Execute a small subset of statements inside inlined WPT helper functions.
+ * @param statements - ESTree Statement array
+ * @param env - Current lexical/loop variable bindings
+ * @param functions - Declared helper functions map
+ * @param diag - Per-file diagnostic collector
+ * @param cases - Output IR case list
+ */
+function executeStatements(statements, env, functions, diag, cases) {
+  for (const stmt of statements) {
+    if (!stmt || typeof stmt !== 'object') {
+      continue;
+    }
+
+    if (stmt.type === 'BlockStatement') {
+      executeStatements(stmt.body ?? [], env, functions, diag, cases);
+      continue;
+    }
+
+    if (stmt.type === 'IfStatement') {
+      const testRes = evalStaticNode(stmt.test, env);
+      if (!testRes.ok) {
+        diag.unresolved.push({
+          kind: 'IfStatement',
+          reason: testRes.reason,
+          line: stmt.loc?.start?.line ?? null
+        });
+        continue;
+      }
+      if (testRes.value) {
+        executeStatements([stmt.consequent], env, functions, diag, cases);
+      } else if (stmt.alternate) {
+        executeStatements([stmt.alternate], env, functions, diag, cases);
+      }
+      continue;
+    }
+
+    if (stmt.type === 'VariableDeclaration') {
+      for (const decl of stmt.declarations ?? []) {
+        if (decl.id?.type === 'Identifier' && decl.init) {
+          const valRes = evalStaticNode(decl.init, env);
+          if (valRes.ok) {
+            env.set(decl.id.name, valRes.value);
+          }
+        }
+      }
+      continue;
+    }
+
+    if (stmt.type === 'ExpressionStatement') {
+      const expr = stmt.expression;
+      if (
+        expr?.type === 'AssignmentExpression' &&
+        expr.left?.type === 'Identifier' &&
+        expr.operator === '='
+      ) {
+        const valRes = evalStaticNode(expr.right, env);
+        if (valRes.ok) {
+          env.set(expr.left.name, valRes.value);
+        } else {
+          diag.unresolved.push({
+            kind: 'AssignmentExpression',
+            reason: valRes.reason,
+            line: expr.loc?.start?.line ?? null
+          });
+        }
+        continue;
+      }
+
+      if (
+        expr?.type === 'CallExpression' &&
+        expr.callee?.type === 'Identifier'
+      ) {
+        const fnName = expr.callee.name;
+        if (TARGET_CALLS.has(fnName)) {
+          const mapped = mapHelperCall(expr, diag, env);
+          if (mapped) {
+            cases.push(mapped);
+          }
+          continue;
+        }
+        const fn = functions.get(fnName);
+        if (fn) {
+          inlineFunctionCall(fn, expr, env, functions, diag, cases);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Walk ESTree AST to extract IR cases and record unresolved nodes.
+ * @param program - ESTree Program root node
+ * @param diag - Per-file diagnostic collector
+ * @returns Extracted IR test cases
+ */
+function extractIrFromAst(program, diag) {
+  const cases = [];
+  const functions = new Map();
+
+  const collectFunctions = node => {
+    if (!node || typeof node !== 'object') {
+      return;
+    }
+    if (node.type === 'FunctionDeclaration' && node.id?.type === 'Identifier') {
+      functions.set(node.id.name, {
+        params: node.params ?? [],
+        body: node.body
+      });
+    }
+    for (const key of Object.keys(node)) {
+      if (key === 'parent') {
+        continue;
+      }
+      const value = node[key];
+      if (Array.isArray(value)) {
+        for (const child of value) {
+          collectFunctions(child);
+        }
+      } else if (value && typeof value.type === 'string') {
+        collectFunctions(value);
+      }
+    }
+  };
+
+  collectFunctions(program);
+
+  const visit = (node, env) => {
+    if (!node || typeof node !== 'object') {
+      return;
+    }
+
+    if (node.type === 'FunctionDeclaration') {
+      return;
+    }
+
+    if (
+      node.type === 'VariableDeclarator' &&
+      node.id?.type === 'Identifier' &&
+      node.init
+    ) {
+      const evaluated = evalStaticNode(node.init, env);
+      if (evaluated.ok) {
+        env.set(node.id.name, evaluated.value);
+      }
+    }
+
+    if (node.type === 'AssignmentExpression') {
+      if (node.left?.type === 'Identifier' && node.operator === '=') {
+        const evaluated = evalStaticNode(node.right, env);
+        if (evaluated.ok) {
+          env.set(node.left.name, evaluated.value);
+          if (node.left.name === 'tests' && !Array.isArray(evaluated.value)) {
+            diag.unresolved.push({
+              kind: 'tests-array',
+              reason: 'non-array-tests',
+              line: node.loc?.start?.line ?? null
+            });
+          }
+        } else if (node.left.name === 'tests') {
+          diag.unresolved.push({
+            kind: 'tests-array',
+            reason: evaluated.reason,
+            line: node.loc?.start?.line ?? null
+          });
+        }
+      }
+      visit(node.right, env);
+      return;
+    }
+
+    if (node.type === 'ForOfStatement') {
+      const loopVar = getForOfBindingName(node.left);
+      const iterable = evalStaticNode(node.right, env);
+      if (!loopVar || !iterable.ok || !Array.isArray(iterable.value)) {
+        diag.unresolved.push({
+          kind: 'ForOfStatement',
+          reason: !loopVar
+            ? 'unsupported:ForOfBinding'
+            : iterable.ok
+              ? 'for-of:non-array'
+              : iterable.reason,
+          line: node.loc?.start?.line ?? null
+        });
+        return;
+      }
+
+      for (const item of iterable.value) {
+        const nextEnv = new Map(env);
+        nextEnv.set(loopVar, item);
+        visit(node.body, nextEnv);
+      }
+      return;
+    }
+
+    // WPT helper CallExpressions & inlined user helper calls
+    if (node.type === 'CallExpression' && node.callee?.type === 'Identifier') {
+      const fnName = node.callee.name;
+      if (TARGET_CALLS.has(fnName)) {
+        const mapped = mapHelperCall(node, diag, env);
+        if (mapped) {
+          cases.push(mapped);
+        }
+        return;
+      }
+      const fn = functions.get(fnName);
+      if (fn) {
+        inlineFunctionCall(fn, node, env, functions, diag, cases);
+        return;
+      }
+    }
+
+    for (const key of Object.keys(node)) {
+      if (key === 'parent') {
+        continue;
+      }
+      const value = node[key];
+      if (Array.isArray(value)) {
+        for (const child of value) {
+          visit(child, env);
+        }
+      } else if (value && typeof value.type === 'string') {
+        visit(value, env);
+      }
+    }
+  };
+
+  visit(program, new Map());
+  return cases;
+}
+
+/**
+ * Expand loop/template placeholders on IR (e.g., colorSpace, resultColorSpace).
+ * @param irCases - Raw IR cases extracted from AST
+ * @returns Expanded IR cases
+ */
+function expandIrTemplates(irCases) {
+  // TODO: plug in explicit expansion rules & conflict resolution with `invalid`
+  return irCases;
+}
+
+/**
+ * Render Vitest module text from expanded cases.
+ * @param fileName - Source WPT HTML file name
+ * @param cases - Expanded test cases
+ * @returns Generated Vitest source code
+ */
+function renderVitestModule(fileName, cases) {
+  const hasFuzzy = cases.some(c => c.fuzzy);
+  const header = [
+    '/**',
+    ' * Auto-generated from WPT css-color/parsing',
+    ' */',
+    "import { assert, describe, it } from 'vitest';",
+    "import { resolve } from '../../../src/index.js';",
+    ...(hasFuzzy
+      ? [
+          '',
+          'const FUZZY_EPSILON = 1e-4;',
+          '',
+          'const parseColorParts = value => {',
+          '  if (typeof value !== "string") {',
+          '    return null;',
+          '  }',
+          '  const match = value.trim().match(/^([a-z0-9-]+)\\((.+)\\)$/i);',
+          '  if (!match) {',
+          '    return null;',
+          '  }',
+          '  const fn = match[1].toLowerCase();',
+          '  const [body, alphaPart] = match[2].split("/").map(s => s.trim());',
+          '  const tokens = body.split(/[\\s,]+/).filter(Boolean);',
+          '  return { fn, tokens, alphaPart };',
+          '};',
+          '',
+          'const assertFuzzyColor = (actual, expected, eps = FUZZY_EPSILON) => {',
+          '  if (actual === expected) {',
+          '    return;',
+          '  }',
+          '  const a = parseColorParts(actual);',
+          '  const e = parseColorParts(expected);',
+          '  if (!a || !e || a.fn !== e.fn || a.tokens.length !== e.tokens.length) {',
+          '    assert.strictEqual(actual, expected);',
+          '    return;',
+          '  }',
+          '  for (let i = 0; i < e.tokens.length; i += 1) {',
+          '    const at = a.tokens[i];',
+          '    const et = e.tokens[i];',
+          '    if (et === "none" || at === "none") {',
+          '      assert.strictEqual(at, et);',
+          '      continue;',
+          '    }',
+          '    const an = Number(at);',
+          '    const en = Number(et);',
+          '    if (Number.isFinite(an) && Number.isFinite(en)) {',
+          '      assert.isAtMost(Math.abs(an - en), eps, `${actual} vs ${expected}`);',
+          '    } else {',
+          '      assert.strictEqual(at, et);',
+          '    }',
+          '  }',
+          '  if (e.alphaPart !== undefined || a.alphaPart !== undefined) {',
+          '    if (e.alphaPart === "none" || a.alphaPart === "none") {',
+          '      assert.strictEqual(a.alphaPart, e.alphaPart);',
+          '    } else {',
+          '      const aa = Number(a.alphaPart);',
+          '      const ea = Number(e.alphaPart);',
+          '      if (Number.isFinite(aa) && Number.isFinite(ea)) {',
+          '        assert.isAtMost(Math.abs(aa - ea), eps, `${actual} vs ${expected}`);',
+          '      } else {',
+          '        assert.strictEqual(a.alphaPart, e.alphaPart);',
+          '      }',
+          '    }',
+          '  }',
+          '};'
+        ]
+      : []),
+    '',
+    `describe('WPT: ${fileName}', () => {`
+  ];
+
+  const specifiedOpts = JSON.stringify(CONFIG.resolveOptions);
+
+  const body = cases.map(c => {
+    const label = JSON.stringify(`[${c.kind}] ${c.input}`);
+    const input = JSON.stringify(c.input);
+
+    if (c.kind === 'test_invalid_value') {
+      return `  it(${label}, () => {\n    assert.strictEqual(resolve(${input}, ${specifiedOpts}), '');\n  });`;
+    }
+
+    const expected = JSON.stringify(c.expected);
+    const callExpr =
+      c.format === 'specifiedValue'
+        ? `resolve(${input}, ${specifiedOpts})`
+        : `resolve(${input})`;
+    const fnName = shouldSkipCase(c) ? 'it.skip' : 'it';
+
+    if (c.fuzzy) {
+      return `  ${fnName}(${label}, () => {\n    assertFuzzyColor(${callExpr}, ${expected});\n  });`;
+    }
+
+    return `  ${fnName}(${label}, () => {\n    assert.strictEqual(${callExpr}, ${expected});\n  });`;
+  });
+
+  return [...header, ...body, '});', ''].join('\n');
+}
+
+/**
+ * Run WPT synchronization and generate Vitest files.
+ */
+async function main() {
+  const targetPaths = await fetchTargetPaths();
+  await fs.mkdir(CONFIG.htmlDir, { recursive: true });
+  await fs.mkdir(CONFIG.jsDir, { recursive: true });
+
+  const report = {
+    generatedAt: new Date().toISOString(),
+    files: []
+  };
+
+  for (const relPath of targetPaths) {
+    const fileName = path.basename(relPath);
+    const diag = {
+      file: relPath,
+      fetchOk: false,
+      scriptSrcs: [],
+      parseErrors: [],
+      unresolved: [],
+      droppedItems: 0,
+      extractedCount: 0
+    };
+
+    const res = await fetch(`${WPT_RAW_BASE}${relPath}`, {
+      headers: { 'User-Agent': CONFIG.userAgent }
+    });
+    if (!res.ok) {
+      diag.parseErrors.push(`fetch-failed:${res.status}`);
+      report.files.push(diag);
+      continue;
+    }
+    diag.fetchOk = true;
+
+    const html = await res.text();
+    await fs.writeFile(path.join(CONFIG.htmlDir, fileName), html, 'utf8');
+
+    const doc = parseHtml(html);
+    const { inline, srcs } = extractScriptsFromHtml(doc);
+    diag.scriptSrcs = srcs;
+
+    const rawIr = [];
+    for (const code of inline) {
+      try {
+        const ast = parseScript(code, { loc: true, next: true });
+        rawIr.push(...extractIrFromAst(ast, diag));
+      } catch (err) {
+        diag.parseErrors.push(
+          `js-parse:${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    }
+
+    const expanded = expandIrTemplates(rawIr);
+    diag.extractedCount = expanded.length;
+    report.files.push(diag);
+
+    if (expanded.length > 0) {
+      const outPath = path.join(CONFIG.jsDir, `${fileName}.test.js`);
+      await fs.writeFile(
+        outPath,
+        renderVitestModule(fileName, expanded),
+        'utf8'
+      );
+    }
+  }
+
+  await fs.writeFile(
+    CONFIG.reportPath,
+    JSON.stringify(report, null, 2),
+    'utf8'
+  );
+  console.log(
+    `Processed ${targetPaths.length} files. Report: ${CONFIG.reportPath}`
+  );
+}
+
+main().catch(err => {
+  console.error(err);
+  process.exit(1);
+});
