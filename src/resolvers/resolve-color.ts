@@ -333,9 +333,10 @@ export const resolveColor = (
   switch (format) {
     case 'hex':
     case 'hexAlpha': {
-      const [cs, c1, c2, c3, alpha] = normalizeColorChannels(
+      const channels = normalizeColorChannels(
         serializedValue as SpecifiedColorChannels
       );
+      const [cs, c1, c2, c3, alpha] = channels;
       if (cs === 'srgb') {
         finalRes = convertRgbToHex([
           c1 * MAX_RGB,
@@ -343,8 +344,13 @@ export const resolveColor = (
           c3 * MAX_RGB,
           format === 'hex' ? 1 : alpha
         ]);
-      } else {
+      } else if (cs === 'rgb') {
         finalRes = convertRgbToHex([c1, c2, c3, format === 'hex' ? 1 : alpha]);
+      } else {
+        const xyz = (transformColorValueChannelsToXyz(channels) ??
+          transformColorFunctionChannelsToXyz(channels)) as TriColorChannels;
+        const [r, g, b] = transformXyzToRgb(xyz, true);
+        finalRes = convertRgbToHex([r, g, b, format === 'hex' ? 1 : alpha]);
       }
       break;
     }

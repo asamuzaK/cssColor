@@ -352,6 +352,46 @@ describe('resolve color', () => {
     );
   });
 
+  it.each([
+    ['hsl(from white h s l)', 'hsl(none 0% 100%)'],
+    ['hwb(from gray h w b)', 'hwb(none 50.1961% 49.8039%)'],
+    ['lch(from black l c h)', 'lch(0 0 none)'],
+    ['oklch(from transparent l c h)', 'oklch(0 0 none / 0)'],
+    ['hsl(from hsl(0 none 50%) h s l)', 'hsl(0 none 50%)'],
+    ['lab(from lab(none 0 0) l a b)', 'lab(none 0 0)'],
+    ['color(from rgb(none 0 0) srgb r g b)', 'color(srgb none 0 0)'],
+    ['lab(from rgb(0 0 0 / none) l a b)', 'lab(0 0 0 / none)']
+  ])(
+    'should keep missing components of relative color %s',
+    (value, expected) => {
+      assert.strictEqual(func(value), expected);
+    }
+  );
+
+  it.each([
+    ['color-mix(in hsl, white, black)', 'color(srgb 0.5 0.5 0.5)'],
+    ['color-mix(in hsl, white, transparent)', 'color(srgb 1 1 1 / 0.5)'],
+    [
+      'color-mix(in hwb, hsl(none 50% 50%), hsl(none 50% 50%))',
+      'color(srgb 0.75 0.25 0.25)'
+    ]
+  ])('should resolve %s with missing components', (value, expected) => {
+    assert.strictEqual(func(value), expected);
+  });
+
+  it.each([
+    ['lab(46.2775% -47.5621 48.5837)', '#008000', '#008000'],
+    ['lch(50% 0 none / 0.5)', '#777777', '#77777780'],
+    ['oklch(from red l c h)', '#ff0000', '#ff0000'],
+    ['hsl(from white h s l)', '#ffffff', '#ffffff'],
+    ['hwb(from white h w b / 0.5)', '#ffffff', '#ffffff80'],
+    ['color(xyz-d65 0.4124 0.2126 0.0193)', '#ff0000', '#ff0000'],
+    ['color-mix(in oklab, white, black)', '#636363', '#636363']
+  ])('should convert %s to hex/hexAlpha', (value, hex, hexAlpha) => {
+    assert.strictEqual(func(value, { format: 'hex' }), hex);
+    assert.strictEqual(func(value, { format: 'hexAlpha' }), hexAlpha);
+  });
+
   it('should resolve to hex/hexAlpha formats', () => {
     assert.strictEqual(func('red', { format: 'hex' }), '#ff0000');
     assert.strictEqual(
