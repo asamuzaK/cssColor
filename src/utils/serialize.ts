@@ -50,6 +50,20 @@ export const serializeAlpha = (value: number | ComponentValue): number => {
 };
 
 /**
+ * Checks if a relative color has missing components without `none` keywords,
+ * e.g. the powerless hue of an achromatic origin color.
+ * @param value - The color data to check.
+ * @returns True if the relative color has a missing component.
+ */
+const hasMissingRelativeComponent = (value: ColorData): boolean => {
+  const { alpha, channels, syntaxFlags } = value;
+  return (
+    syntaxFlags.has(SyntaxFlag.RelativeColorSyntax) &&
+    (Number.isNaN(alpha) || channels.some(Number.isNaN))
+  );
+};
+
+/**
  * Serializes HSL color data.
  * @param value - The HSL color data to serialize.
  * @param opt - The parsing options.
@@ -65,7 +79,9 @@ export const serializeHsl = (
   const alphaValue = serializeAlpha(alpha);
   const alphaValueIsNaN = Number.isNaN(alphaValue);
   const preserveNone =
-    format === VAL_MIX || syntaxFlags.has(SyntaxFlag.HasNoneKeywords);
+    format === VAL_MIX ||
+    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
+    hasMissingRelativeComponent(value);
   if (preserveNone) {
     return [
       colorNotation,
@@ -80,9 +96,10 @@ export const serializeHsl = (
     syntaxFlags.has(SyntaxFlag.ColorMix);
   const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
   const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
-  const h = (c1 / DEG) * DOZ;
-  const s = Math.min(Math.max(c2, 0), MAX_PCT);
-  const l = Math.min(Math.max(c3, 0), MAX_PCT) / MAX_PCT;
+  // Missing components are resolved as 0.
+  const h = ((Number.isNaN(c1) ? 0 : c1) / DEG) * DOZ;
+  const s = Math.min(Math.max(Number.isNaN(c2) ? 0 : c2, 0), MAX_PCT);
+  const l = Math.min(Math.max(Number.isNaN(c3) ? 0 : c3, 0), MAX_PCT) / MAX_PCT;
   const sa = (s / MAX_PCT) * Math.min(l, 1 - l);
   const rk = h % DOZ;
   const gk = (8 + h) % DOZ;
@@ -133,7 +150,9 @@ export const serializeHwb = (
   const alphaValue = serializeAlpha(alpha);
   const alphaValueIsNaN = Number.isNaN(alphaValue);
   const preserveNone =
-    format === VAL_MIX || syntaxFlags.has(SyntaxFlag.HasNoneKeywords);
+    format === VAL_MIX ||
+    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
+    hasMissingRelativeComponent(value);
   if (preserveNone) {
     return [
       colorNotation,
@@ -149,8 +168,9 @@ export const serializeHwb = (
   const h = c1;
   const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
   const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
-  const wh = c2 / MAX_PCT;
-  const bk = c3 / MAX_PCT;
+  // Missing components are resolved as 0.
+  const wh = (Number.isNaN(c2) ? 0 : c2) / MAX_PCT;
+  const bk = (Number.isNaN(c3) ? 0 : c3) / MAX_PCT;
   if (wh + bk >= 1) {
     if (isColorMix) {
       const v = roundToPrecision(wh / (wh + bk), HEX);
@@ -261,7 +281,8 @@ export const serializeColorValue = (
     format === VAL_MIX ||
     syntaxFlags.has(SyntaxFlag.ColorMix) ||
     syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
-    syntaxFlags.has(SyntaxFlag.HasNoneKeywords);
+    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
+    hasMissingRelativeComponent(parsedValue);
   const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
   const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const alphaValue = serializeAlpha(alpha);
