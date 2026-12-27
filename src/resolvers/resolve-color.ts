@@ -370,8 +370,8 @@ export const resolveColor = (
             ? `${cs}(${c1} ${c2} ${c3})`
             : `${cs}(${c1} ${c2} ${c3} / ${alpha})`;
       } else if (['hsl', 'hwb'].includes(cs)) {
-        const v2 = c2 === NONE ? NONE : `${c2}%`;
-        const v3 = c3 === NONE ? NONE : `${c3}%`;
+        const v2 = c2 === NONE ? NONE : `${c2}`;
+        const v3 = c3 === NONE ? NONE : `${c3}`;
         finalRes =
           alpha === 1
             ? `${cs}(${c1} ${v2} ${v3})`

@@ -4,6 +4,7 @@
 
 /* api */
 import { afterEach, assert, beforeEach, describe, it } from 'vitest';
+import { assertApprox } from './resource/helper.mjs';
 
 /* test */
 import { lruCache } from '../src/utils/cache';
@@ -791,6 +792,29 @@ describe('resolve color', () => {
     assert.strictEqual(
       func(semiTransparentSrgb, { format: 'hexAlpha' }),
       '#ff000080'
+    );
+  });
+
+  it('should preserve none channels for hsl and hwb in resolveColor', () => {
+    assert.strictEqual(func('hsl(120 none 50%)'), 'hsl(120 none 50%)');
+    assert.strictEqual(
+      func('hsl(120 100% none / 0.5)'),
+      'hsl(120 100% none / 0.5)'
+    );
+    assert.strictEqual(func('hwb(120 none 20%)'), 'hwb(120 none 20%)');
+    assert.strictEqual(
+      func('hwb(120 10% none / 0.25)'),
+      'hwb(120 10% none / 0.25)'
+    );
+  });
+
+  it('should preserve out of gamut values for color-mix()', () => {
+    assertApprox(
+      assert,
+      func(
+        'color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)'
+      ) as string,
+      'color(srgb 1.59328 0.358736 1.38664)'
     );
   });
 });

@@ -3,6 +3,7 @@
  */
 
 /* api */
+import { tokenize } from '@csstools/css-tokenizer';
 import { afterEach, assert, beforeEach, describe, it } from 'vitest';
 
 /* test */
@@ -16,6 +17,30 @@ beforeEach(() => {
 
 afterEach(() => {
   lruCache.clear();
+});
+
+describe('check alpha tokens', () => {
+  const func = specAlphaFunc.checkAlphaTokens;
+
+  it('should return true for valid keywords "none" and "alpha"', () => {
+    assert.strictEqual(func(tokenize({ css: 'none' })), true);
+    assert.strictEqual(func(tokenize({ css: 'alpha' })), true);
+    assert.strictEqual(func(tokenize({ css: 'none alpha' })), true);
+  });
+
+  it('should return true when there are no ident tokens', () => {
+    assert.strictEqual(func(tokenize({ css: '0.5' })), true);
+    assert.strictEqual(func(tokenize({ css: '50%' })), true);
+    assert.strictEqual(func(tokenize({ css: 'calc(0.2 + 0.3)' })), true);
+    assert.strictEqual(func(tokenize({ css: '' })), true);
+  });
+
+  it('should return false when an invalid ident token is present', () => {
+    assert.strictEqual(func(tokenize({ css: 'foo' })), false);
+    assert.strictEqual(func(tokenize({ css: 'calc(invalid + 1)' })), false);
+    assert.strictEqual(func(tokenize({ css: 'NONE' })), false);
+    assert.strictEqual(func(tokenize({ css: 'ALPHA' })), false);
+  });
 });
 
 describe('parse alpha func', () => {
@@ -61,6 +86,54 @@ describe('parse alpha func', () => {
   it('should return null when "from" keyword is missing or invalid', () => {
     assert.strictEqual(func('alpha(to rebeccapurple / 0.5)'), null);
   });
+
+  it('should return null when alpha part has multiple space-separated parts', () => {
+    assert.strictEqual(func('alpha(from rebeccapurple / 0.5 0.2)'), null);
+    assert.strictEqual(func('alpha(from rebeccapurple / none 0.5)'), null);
+    assert.strictEqual(
+      func('alpha(from rebeccapurple / calc(0.2 + 0.3) extra)'),
+      null
+    );
+  });
+
+  it('should return null when alpha tokens are invalid', () => {
+    assert.strictEqual(func('alpha(from rebeccapurple / foo)'), null);
+    assert.strictEqual(
+      func('alpha(from rebeccapurple / calc(invalid + 1))'),
+      null
+    );
+    assert.strictEqual(func('alpha(from rebeccapurple / NONE)'), null);
+    assert.strictEqual(func('alpha(from rebeccapurple / ALPHA)'), null);
+  });
+});
+
+describe('resolve alpha value', () => {
+  const func = specAlphaFunc.resolveAlphaValue;
+
+  it('should return lowercase keyword for none and alpha', () => {
+    assert.strictEqual(func('none'), 'none');
+    assert.strictEqual(func('NONE'), 'none');
+    assert.strictEqual(func('alpha'), 'alpha');
+    assert.strictEqual(func('ALPHA'), 'alpha');
+  });
+
+  it('should normalize finite numeric alpha values', () => {
+    assert.strictEqual(func('0.5'), '0.5');
+    assert.strictEqual(func('00.50'), '0.5');
+    assert.strictEqual(func('1'), '1');
+    assert.strictEqual(func('0'), '0');
+  });
+
+  it('should normalize finite percentage alpha values', () => {
+    assert.strictEqual(func('50%'), '50%');
+    assert.strictEqual(func('050%'), '50%');
+    assert.strictEqual(func('125%'), '125%');
+  });
+
+  it('should resolve calc() expressions via resolveCalcFromTokens', () => {
+    assert.strictEqual(func('calc(0.2 + 0.3)'), 'calc(0.5)');
+    assert.strictEqual(func('calc(50% / 2)'), 'calc(25%)');
+  });
 });
 
 describe('resolve alpha func', () => {
@@ -80,28 +153,28 @@ describe('resolve alpha func', () => {
   it('should resolve alpha() with named color and numeric alpha', () => {
     assert.strictEqual(
       func('alpha(from rebeccapurple / 0.5)'),
-      'alpha(from rebeccapurple / calc(0.5))'
+      'alpha(from rebeccapurple / 0.5)'
     );
   });
 
   it('should trim surrounding whitespace', () => {
     assert.strictEqual(
       func('  alpha(from rebeccapurple / 0.5)  '),
-      'alpha(from rebeccapurple / calc(0.5))'
+      'alpha(from rebeccapurple / 0.5)'
     );
   });
 
   it('should be case-insensitive for alpha() and from keyword', () => {
     assert.strictEqual(
       func('ALPHA(FROM rebeccapurple / 0.5)'),
-      'alpha(from rebeccapurple / calc(0.5))'
+      'alpha(from rebeccapurple / 0.5)'
     );
   });
 
   it('should resolve alpha() with percentage alpha', () => {
     assert.strictEqual(
       func('alpha(from rebeccapurple / 50%)'),
-      'alpha(from rebeccapurple / calc(50%))'
+      'alpha(from rebeccapurple / 50%)'
     );
   });
 
@@ -122,14 +195,14 @@ describe('resolve alpha func', () => {
   it('should resolve alpha() with #rrggbb origin color', () => {
     assert.strictEqual(
       func('alpha(from #ff00aa / 0.5)'),
-      'alpha(from rgb(255, 0, 170) / calc(0.5))'
+      'alpha(from rgb(255, 0, 170) / 0.5)'
     );
   });
 
   it('should resolve alpha() with hsl() origin color', () => {
     assert.strictEqual(
       func('alpha(from hsl(120deg 50% 25%) / 0.75)'),
-      'alpha(from rgb(31.9, 95.6, 31.9) / calc(0.75))'
+      'alpha(from rgb(32, 96, 32) / 0.75)'
     );
   });
 
@@ -138,7 +211,7 @@ describe('resolve alpha func', () => {
       func('alpha(from light-dark(green, red) / 0.5)', {
         colorScheme: 'dark'
       }),
-      'alpha(from light-dark(green, red) / calc(0.5))'
+      'alpha(from light-dark(green, red) / 0.5)'
     );
   });
 
@@ -166,12 +239,19 @@ describe('resolve alpha func', () => {
     assert.strictEqual(func('alpha(from unknowncolor / 0.5)'), '');
   });
 
+  it('should resolve alpha() with alpha keyword', () => {
+    assert.strictEqual(
+      func('alpha(from rebeccapurple / alpha)'),
+      'alpha(from rebeccapurple / alpha)'
+    );
+  });
+
   it('should use lruCache on repeated calls', () => {
     const css = 'alpha(from rebeccapurple / 0.5)';
     const first = func(css);
-    assert.strictEqual(first, 'alpha(from rebeccapurple / calc(0.5))');
+    assert.strictEqual(first, 'alpha(from rebeccapurple / 0.5)');
 
     const second = func(css);
-    assert.strictEqual(second, 'alpha(from rebeccapurple / calc(0.5))');
+    assert.strictEqual(second, 'alpha(from rebeccapurple / 0.5)');
   });
 });

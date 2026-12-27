@@ -7,6 +7,11 @@ import { afterEach, assert, beforeEach, describe, it } from 'vitest';
 
 /* test */
 import { SyntaxFlag } from '@csstools/css-color-parser';
+import {
+  isFunctionNode,
+  parseComponentValue
+} from '@csstools/css-parser-algorithms';
+import { tokenize } from '@csstools/css-tokenizer';
 import { lruCache } from '../src/utils/cache';
 import {
   MAX_LENGTH,
@@ -417,6 +422,49 @@ describe('parse hex alpha', () => {
   });
 });
 
+describe('has zero division in calc', () => {
+  const func = util.hasZeroDivisionInCalc;
+
+  const getFuncValues = (css: string) => {
+    const component = parseComponentValue(tokenize({ css }));
+    assert.isTrue(isFunctionNode(component));
+    return isFunctionNode(component) ? component.value : [];
+  };
+
+  it('should return true for direct division by zero', () => {
+    assert.strictEqual(func(getFuncValues('calc(0 / 0)')), true);
+    assert.strictEqual(func(getFuncValues('calc(1 / 0)')), true);
+    assert.strictEqual(func(getFuncValues('calc(10 / 0.0)')), true);
+    assert.strictEqual(func(getFuncValues('calc(1/0)')), true);
+  });
+
+  it('should return true for nested calc() or math function containing division by zero', () => {
+    assert.strictEqual(func(getFuncValues('calc(1 + calc(0 / 0))')), true);
+    assert.strictEqual(func(getFuncValues('calc(1 + min(1, 0 / 0))')), true);
+    assert.strictEqual(func(getFuncValues('calc(1 + max(0, 1 / 0))')), true);
+  });
+
+  it('should return false for valid non-zero division', () => {
+    assert.strictEqual(func(getFuncValues('calc(1 / 2)')), false);
+    assert.strictEqual(func(getFuncValues('calc(0 / 1)')), false);
+    assert.strictEqual(func(getFuncValues('calc(10 / 0.5)')), false);
+  });
+
+  it('should return false when there is no division operator', () => {
+    assert.strictEqual(func(getFuncValues('calc(1 + 0)')), false);
+    assert.strictEqual(func(getFuncValues('calc(1 * 0)')), false);
+    assert.strictEqual(func(getFuncValues('calc(NaN)')), false);
+  });
+
+  it('should return false for non-calc nested functions containing division by zero', () => {
+    assert.strictEqual(func(getFuncValues('calc(foo(1 / 0))')), false);
+  });
+
+  it('should return false for empty values array', () => {
+    assert.strictEqual(func([]), false);
+  });
+});
+
 describe('parse color generic', () => {
   const func = util.parseColorGeneric;
 
@@ -481,6 +529,72 @@ describe('parse color generic', () => {
   it('should return null when parsing an invalid syntax', () => {
     const res = func(')');
     assert.isNull(res);
+  });
+
+  it('should return null for VAL_SPEC when non-legacy function contains calc(NaN)', () => {
+    const res = func('oklch(0.5 0.1 calc(NaN))', { format: VAL_SPEC });
+    assert.isNull(res);
+  });
+
+  it('should return null for VAL_SPEC when non-legacy function contains calc(infinity)', () => {
+    assert.isNull(func('oklch(0.5 0.1 calc(infinity))', { format: VAL_SPEC }));
+    assert.isNull(
+      func('color(srgb calc(-Infinity) 0 0)', { format: VAL_SPEC })
+    );
+  });
+
+  it('should return null for VAL_SPEC when non-legacy function contains calc(0 / 0)', () => {
+    assert.isNull(func('oklch(0.5 0.1 calc(0 / 0))', { format: VAL_SPEC }));
+  });
+
+  it('should not abort for VAL_SPEC on legacy rgb/rgba/hsl/hsla/hwb functions', () => {
+    const res = func('rgba(0, 0, 0, calc(NaN))', { format: VAL_SPEC });
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'rgb');
+    assert.deepEqual(res?.channels, [0, 0, 0]);
+    assert.strictEqual(res?.alpha, 0);
+  });
+
+  it('should not abort when format is not VAL_SPEC', () => {
+    const res = func('oklch(0.5 0.1 calc(NaN))');
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'oklch');
+    assert.deepEqual(res?.channels, [0.5, 0.1, 0]);
+    assert.strictEqual(res?.alpha, 1);
+  });
+
+  it('should parse normally for VAL_SPEC when calc() has no NaN or infinity', () => {
+    const res = func('oklch(0.5 0.1 calc(0.2 + 0.1))', { format: VAL_SPEC });
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'oklch');
+    assert.strictEqual(res?.channels[0], 0.5);
+    assert.strictEqual(res?.channels[1], 0.1);
+    assert.closeTo(res?.channels[2], 0.3, 1e-12);
+    assert.strictEqual(res?.alpha, 1);
+  });
+
+  it('should parse color-mix() in hwb channels without clamp', () => {
+    const res = func(
+      'color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)'
+    );
+    assert.deepEqual(res, {
+      alpha: 1,
+      channels: [310.05096385, 35.85635794, -59.33058933],
+      colorNotation: 'hwb',
+      syntaxFlags: new Set(['color-mix'])
+    });
+  });
+
+  it('should parse color-mix() in hsl channels without clamp', () => {
+    const res = func(
+      'color-mix(in hsl, color(display-p3 0 1 0) 100%, rgb(0, 0, 0) 0%)'
+    );
+    assert.deepEqual(res, {
+      alpha: 1,
+      channels: [127.88028828, 301.9517233, 25.33303377],
+      colorNotation: 'hsl',
+      syntaxFlags: new Set(['color-mix'])
+    });
   });
 });
 

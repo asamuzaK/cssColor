@@ -20,7 +20,7 @@ import { resolveInvalidColorValue, roundToPrecision } from '../utils/util';
 import { HEX, NONE, VAL_COMP, VAL_MIX, VAL_SPEC } from '../utils/constant';
 
 /**
- * Parses a generic color() CSS function value.
+ * Parses a color() CSS function value.
  * @param value - The color function value string to parse.
  * @param opt - The parsing options.
  * @returns The parsed color channels array: ['xyz-(d50|d65)', x, y, z, alpha] or [cs, r, g, b, alpha], an empty string, or null.

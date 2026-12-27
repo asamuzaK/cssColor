@@ -18,7 +18,7 @@ import {
   MATRIX_L_RGB_TO_XYZ,
   MATRIX_XYZ_TO_L_RGB
 } from '../matrix/matrix';
-import { HEX, QUAD, MAX_RGB } from '../utils/constant';
+import { CHANNEL_LEN_W_ALPHA, HEX, MAX_RGB } from '../utils/constant';
 
 /**
  * Converts sRGB color channels to a hexadecimal color string.
@@ -52,7 +52,7 @@ export const convertLinearRgbToHex = (
     [r, g, b, alpha] = rgb;
   } else {
     [r, g, b, alpha] = validateColorComponents(rgb, {
-      minLength: QUAD
+      minLength: CHANNEL_LEN_W_ALPHA
     }) as ColorChannels;
   }
   [r, g, b] = transformLinearRgbToRgb([r, g, b], true);
@@ -70,7 +70,7 @@ export const convertLinearRgbToHex = (
  */
 export const convertXyzToHex = (xyz: ColorChannels): string => {
   const [x, y, z, alpha] = validateColorComponents(xyz, {
-    minLength: QUAD,
+    minLength: CHANNEL_LEN_W_ALPHA,
     validateRange: false
   }) as ColorChannels;
   const [r, g, b] = transformMatrix(MATRIX_XYZ_TO_L_RGB, [x, y, z], true);
@@ -92,7 +92,7 @@ export const convertXyzToHex = (xyz: ColorChannels): string => {
  */
 export const convertXyzD50ToHex = (xyz: ColorChannels): string => {
   const [x, y, z, alpha] = validateColorComponents(xyz, {
-    minLength: QUAD,
+    minLength: CHANNEL_LEN_W_ALPHA,
     validateRange: false
   }) as ColorChannels;
   const xyzD65 = transformMatrix(MATRIX_D50_TO_D65, [x, y, z], true);

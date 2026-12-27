@@ -4,7 +4,10 @@
 
 import { ColorData, color as colorParser } from '@csstools/css-color-parser';
 import {
+  ComponentValue,
   isCommentNode,
+  isFunctionNode,
+  isTokenNode,
   isWhitespaceNode,
   parseComponentValue,
   parseListOfComponentValues
@@ -24,6 +27,7 @@ import {
   DEC,
   DOZ,
   EPSILON,
+  FN_CALC,
   HEX,
   MAX_LENGTH,
   MAX_LENGTH_EXTEND,
@@ -50,6 +54,9 @@ const {
 /* Regular expressions */
 const REG_COMMA = /^,$/;
 const REG_DASHED_IDENT = /--[\w-]+/g;
+const REG_FN_CALC = new RegExp(`^(?:${FN_CALC})\\($`, 'i');
+const REG_FN_LEGACY_RGB = /^(?:hsla?|hwb|rgba?)\(/i;
+const REG_INFINITY = /\b[+-]?infinity\b/i;
 const REG_SLASH = /^\/$/;
 const REG_WHITESPACE = /^\s+$/;
 
@@ -412,11 +419,62 @@ export const parseHexAlpha = (value: string): number => {
 };
 
 /**
+ * Checks whether a component values contains division by zero inside calc().
+ * @param values - The array of component value.
+ * @returns `true` if a zero-divisor expression is found, otherwise `false`.
+ */
+export const hasZeroDivisionInCalc = (
+  values: Array<ComponentValue>
+): boolean => {
+  for (let i = 0; i < values.length; i++) {
+    const node = values[i];
+    if (isFunctionNode(node)) {
+      const [, innerName] = node.name;
+      if (REG_FN_CALC.test(innerName) && hasZeroDivisionInCalc(node.value)) {
+        return true;
+      }
+      continue;
+    }
+    if (
+      isTokenNode(node) &&
+      node.value[0] === TokenType.Delim &&
+      node.value[1] === '/'
+    ) {
+      let prev = values[i - 1];
+      let next = values[i + 1];
+      if (prev && isWhitespaceNode(prev)) {
+        prev = values[i - 2];
+      }
+      if (next && isWhitespaceNode(next)) {
+        next = values[i + 2];
+      }
+      if (
+        prev &&
+        next &&
+        isTokenNode(prev) &&
+        isTokenNode(next) &&
+        prev.value[0] === TokenType.Number &&
+        next.value[0] === TokenType.Number &&
+        Number(next.value[1]) === 0
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+/**
  * Parses a CSS color string generically into color data.
  * @param value - The CSS color value string
+ * @param [opt] - Configuration options
  * @returns The parsed color data object, or null if invalid
  */
-export const parseColorGeneric = (value: string): ColorData | null => {
+export const parseColorGeneric = (
+  value: string,
+  opt: Options = {}
+): ColorData | null => {
+  const { format } = opt;
   const tokens = tokenize({ css: value });
   let componentValue = parseComponentValue(tokens);
   if (!componentValue) {
@@ -430,6 +488,31 @@ export const parseColorGeneric = (value: string): ColorData | null => {
     componentValue = parseComponentValue(newTokens);
     if (!componentValue) {
       return null;
+    }
+  }
+  // Abort and return early when calc() must be preserved, since subsequent
+  // colorParser() consumes calc(NaN) and calc(infinity).
+  if (format === VAL_SPEC && isFunctionNode(componentValue)) {
+    const [, funcName] = componentValue.name;
+    if (funcName && !REG_FN_LEGACY_RGB.test(funcName)) {
+      for (const node of componentValue.value) {
+        if (isFunctionNode(node)) {
+          if (hasZeroDivisionInCalc(node.value)) {
+            return null;
+          }
+          for (const innerNode of node.value) {
+            if (isTokenNode(innerNode)) {
+              const [type, value] = innerNode.value;
+              if (
+                type === 'ident-token' &&
+                (value === 'NaN' || REG_INFINITY.test(value))
+              ) {
+                return null;
+              }
+            }
+          }
+        }
+      }
     }
   }
   const parsed = colorParser(componentValue);

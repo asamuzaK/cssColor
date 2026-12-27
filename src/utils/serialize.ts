@@ -5,33 +5,89 @@
 import { ColorData, SyntaxFlag } from '@csstools/css-color-parser';
 import { ComponentValue } from '@csstools/css-parser-algorithms';
 import { convertHexToRgb } from '../converters/convert-hex';
-import {
-  ComputedColorChannels,
-  Options,
-  SpecifiedColorChannels
-} from '../typedef';
+import { Options, SpecifiedColorChannels } from '../typedef';
 import { isString } from './common';
 import { parseColorGeneric, roundToPrecision } from './util';
 
 /* constants */
 import {
   DEG,
-  DOZ,
+  EPSILON,
   HEX,
   MAX_PCT,
   MAX_RGB,
   NONE,
   OCT,
   POW_SQR,
-  TRIA,
   VAL_MIX,
   VAL_SPEC
 } from './constant';
 import { NAMED_COLORS } from './named-color';
+const DEG_12 = 12;
 
 /* Regular expressions */
 const REG_CURRENT = /^currentcolor$/i;
 const REG_NAMED_COLOR = /^[a-z]+$/i;
+
+/**
+ * Rounds an RGB channel value to an integer in the `[0, 255]` range.
+ * @param value - The RGB channel value to clamp and round.
+ * @returns The clamped and rounded RGB channel value.
+ */
+export const roundRgbChannel = (value: number): number => {
+  const clamped = Math.min(Math.max(value, 0), MAX_RGB);
+  const adjusted = clamped + (clamped % 1 === 0 ? 0 : EPSILON);
+  return Math.min(Math.max(Math.round(adjusted), 0), MAX_RGB);
+};
+
+/**
+ * Computes unrounded HSL-derived RGB channels in a 0..1 unit scale.
+ * @param c1 - Hue channel value in degrees.
+ * @param c2 - Saturation channel value (percentage or relative factor).
+ * @param c3 - Lightness channel value (percentage).
+ * @param isRelativeColor - Whether relative color syntax channel rules apply.
+ * @param isColorMix - Whether color-mix() unclamped channel rules apply.
+ * @returns Tuple of `[r, g, b]` unit RGB values.
+ */
+export const computeHslUnitRgb = (
+  c1: number,
+  c2: number,
+  c3: number,
+  isRelativeColor: boolean,
+  isColorMix: boolean = false
+): [number, number, number] => {
+  const unclamped = isRelativeColor || isColorMix;
+  // Missing components are resolved as 0.
+  const h = ((Number.isNaN(c1) ? 0 : c1) / DEG) * DEG_12;
+  const s = unclamped
+    ? c2
+    : Math.min(Math.max(Number.isNaN(c2) ? 0 : c2, 0), MAX_PCT);
+  const l = unclamped
+    ? c3 / MAX_PCT
+    : Math.min(Math.max(Number.isNaN(c3) ? 0 : c3, 0), MAX_PCT) / MAX_PCT;
+  const sa = (s / MAX_PCT) * Math.min(l, 1 - l);
+  const rk = h % DEG_12;
+  const gk = (8 + h) % DEG_12;
+  const bk = (4 + h) % DEG_12;
+  const r = l - sa * Math.max(Math.min(rk - 3, 3 ** POW_SQR - rk, 1), -1);
+  const g = l - sa * Math.max(Math.min(gk - 3, 3 ** POW_SQR - gk, 1), -1);
+  const b = l - sa * Math.max(Math.min(bk - 3, 3 ** POW_SQR - bk, 1), -1);
+  return [r, g, b];
+};
+
+/**
+ * Checks if a relative color has missing components without `none` keywords,
+ * e.g. the powerless hue of an achromatic origin color.
+ * @param value - The color data to check.
+ * @returns True if the relative color has a missing component.
+ */
+export const hasMissingRelativeComponent = (value: ColorData): boolean => {
+  const { alpha, channels, syntaxFlags } = value;
+  return (
+    syntaxFlags.has(SyntaxFlag.RelativeColorSyntax) &&
+    (Number.isNaN(alpha) || channels.some(Number.isNaN))
+  );
+};
 
 /**
  * Serializes an alpha value.
@@ -47,20 +103,6 @@ export const serializeAlpha = (value: number | ComponentValue): number => {
   }
   const alpha = Math.min(1, Math.max(0, value));
   return roundToPrecision(alpha, HEX);
-};
-
-/**
- * Checks if a relative color has missing components without `none` keywords,
- * e.g. the powerless hue of an achromatic origin color.
- * @param value - The color data to check.
- * @returns True if the relative color has a missing component.
- */
-const hasMissingRelativeComponent = (value: ColorData): boolean => {
-  const { alpha, channels, syntaxFlags } = value;
-  return (
-    syntaxFlags.has(SyntaxFlag.RelativeColorSyntax) &&
-    (Number.isNaN(alpha) || channels.some(Number.isNaN))
-  );
 };
 
 /**
@@ -86,8 +128,8 @@ export const serializeHsl = (
     return [
       colorNotation,
       Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
-      Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
-      Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
+      Number.isNaN(c2) ? NONE : `${roundToPrecision(c2, HEX)}%`,
+      Number.isNaN(c3) ? NONE : `${roundToPrecision(c3, HEX)}%`,
       alphaValueIsNaN ? NONE : alphaValue
     ];
   }
@@ -96,18 +138,17 @@ export const serializeHsl = (
     syntaxFlags.has(SyntaxFlag.ColorMix);
   const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
   const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
-  // Missing components are resolved as 0.
-  const h = ((Number.isNaN(c1) ? 0 : c1) / DEG) * DOZ;
-  const s = Math.min(Math.max(Number.isNaN(c2) ? 0 : c2, 0), MAX_PCT);
-  const l = Math.min(Math.max(Number.isNaN(c3) ? 0 : c3, 0), MAX_PCT) / MAX_PCT;
-  const sa = (s / MAX_PCT) * Math.min(l, 1 - l);
-  const rk = h % DOZ;
-  const gk = (8 + h) % DOZ;
-  const bk = (4 + h) % DOZ;
-  const r = l - sa * Math.max(Math.min(rk - TRIA, TRIA ** POW_SQR - rk, 1), -1);
-  const g = l - sa * Math.max(Math.min(gk - TRIA, TRIA ** POW_SQR - gk, 1), -1);
-  const b = l - sa * Math.max(Math.min(bk - TRIA, TRIA ** POW_SQR - bk, 1), -1);
-  if (isColorMix || isRelativeAlpha || isRelativeColor) {
+  const [r, g, b] = computeHslUnitRgb(c1, c2, c3, isRelativeColor, isColorMix);
+  if (isColorMix || isRelativeColor) {
+    return [
+      'srgb',
+      roundToPrecision(r, HEX),
+      roundToPrecision(g, HEX),
+      roundToPrecision(b, HEX),
+      alphaValue
+    ];
+  }
+  if (isRelativeAlpha) {
     return [
       'srgb',
       Math.min(Math.max(roundToPrecision(r, HEX), 0), 1),
@@ -127,9 +168,9 @@ export const serializeHsl = (
   }
   return [
     'rgb',
-    Math.min(Math.max(roundToPrecision(r * MAX_RGB, OCT), 0), MAX_RGB),
-    Math.min(Math.max(roundToPrecision(g * MAX_RGB, OCT), 0), MAX_RGB),
-    Math.min(Math.max(roundToPrecision(b * MAX_RGB, OCT), 0), MAX_RGB),
+    Math.min(Math.max(Math.round(r * MAX_RGB), 0), MAX_RGB),
+    Math.min(Math.max(Math.round(g * MAX_RGB), 0), MAX_RGB),
+    Math.min(Math.max(Math.round(b * MAX_RGB), 0), MAX_RGB),
     alphaValue
   ];
 };
@@ -157,8 +198,8 @@ export const serializeHwb = (
     return [
       colorNotation,
       Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
-      Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
-      Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
+      Number.isNaN(c2) ? NONE : `${roundToPrecision(c2, HEX)}%`,
+      Number.isNaN(c3) ? NONE : `${roundToPrecision(c3, HEX)}%`,
       alphaValueIsNaN ? NONE : alphaValue
     ];
   }
@@ -176,45 +217,38 @@ export const serializeHwb = (
       const v = roundToPrecision(wh / (wh + bk), HEX);
       return ['srgb', v, v, v, serializeAlpha(alpha as number)];
     }
-    const v = roundToPrecision((wh / (wh + bk)) * MAX_RGB, OCT);
+    const v = roundRgbChannel((wh / (wh + bk)) * MAX_RGB);
     return ['rgb', v, v, v, serializeAlpha(alpha as number)];
   }
   const scale = 1 - wh - bk;
-  const factor = scale / MAX_RGB;
-  const [, r, g, b] = serializeHsl(
-    {
-      colorNotation: 'hsl',
-      channels: [h, 100, 50],
-      alpha: 1,
-      syntaxFlags: new Set()
-    } as ColorData,
-    {
-      caller: 'serializeHwb'
-    }
-  ) as ComputedColorChannels;
-  if (isColorMix || isRelativeAlpha || isRelativeColor) {
+  // Compute pure hue RGB in [0, 1] without intermediate HEX rounding.
+  const [r, g, b] = computeHslUnitRgb(h, MAX_PCT, MAX_PCT / 2, false);
+  const sr = r * scale + wh;
+  const sg = g * scale + wh;
+  const sb = b * scale + wh;
+  if (isColorMix || isRelativeColor) {
     return [
       'srgb',
-      Math.min(Math.max(roundToPrecision(r * factor + wh, HEX), 0), 1),
-      Math.min(Math.max(roundToPrecision(g * factor + wh, HEX), 0), 1),
-      Math.min(Math.max(roundToPrecision(b * factor + wh, HEX), 0), 1),
+      roundToPrecision(sr, HEX),
+      roundToPrecision(sg, HEX),
+      roundToPrecision(sb, HEX),
+      alphaValue
+    ];
+  }
+  if (isRelativeAlpha) {
+    return [
+      'srgb',
+      Math.min(Math.max(roundToPrecision(sr, HEX), 0), 1),
+      Math.min(Math.max(roundToPrecision(sg, HEX), 0), 1),
+      Math.min(Math.max(roundToPrecision(sb, HEX), 0), 1),
       alphaValue
     ];
   }
   return [
     'rgb',
-    Math.min(
-      Math.max(roundToPrecision((r * factor + wh) * MAX_RGB, OCT), 0),
-      MAX_RGB
-    ),
-    Math.min(
-      Math.max(roundToPrecision((g * factor + wh) * MAX_RGB, OCT), 0),
-      MAX_RGB
-    ),
-    Math.min(
-      Math.max(roundToPrecision((b * factor + wh) * MAX_RGB, OCT), 0),
-      MAX_RGB
-    ),
+    roundRgbChannel(sr * MAX_RGB),
+    roundRgbChannel(sg * MAX_RGB),
+    roundRgbChannel(sb * MAX_RGB),
     alphaValue
   ];
 };
@@ -271,7 +305,7 @@ export const serializeColorValue = (
     }
     return ['rgb', r, g, b, a];
   }
-  const parsedValue = parseColorGeneric(value);
+  const parsedValue = parseColorGeneric(value, opt);
   if (!parsedValue) {
     return null;
   }
@@ -295,6 +329,15 @@ export const serializeColorValue = (
       return serializeHwb(parsedValue, opt);
     }
     case 'rgb': {
+      if (isRelativeColor) {
+        return [
+          'srgb',
+          Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
+          Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
+          Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
+          alphaValueIsNaN ? NONE : alphaValue
+        ];
+      }
       if (
         preserveNone ||
         isRelativeAlpha ||
@@ -303,15 +346,9 @@ export const serializeColorValue = (
       ) {
         return [
           'srgb',
-          Number.isNaN(c1)
-            ? NONE
-            : Math.min(Math.max(roundToPrecision(c1, HEX), 0), 1),
-          Number.isNaN(c2)
-            ? NONE
-            : Math.min(Math.max(roundToPrecision(c2, HEX), 0), 1),
-          Number.isNaN(c3)
-            ? NONE
-            : Math.min(Math.max(roundToPrecision(c3, HEX), 0), 1),
+          Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
+          Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
+          Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
           alphaValueIsNaN ? NONE : alphaValue
         ];
       }

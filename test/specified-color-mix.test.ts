@@ -4,6 +4,7 @@
 
 /* api */
 import { afterEach, assert, beforeEach, describe, it } from 'vitest';
+import { tokenize } from '@csstools/css-tokenizer';
 
 /* test */
 import { lruCache } from '../src/utils/cache';
@@ -16,6 +17,74 @@ beforeEach(() => {
 
 afterEach(() => {
   lruCache.clear();
+});
+
+describe('has unresolved math function', () => {
+  const func = specColorMix.hasUnresolvedMath;
+
+  it('should return true for unresolved function tokens', () => {
+    for (const expr of [
+      'calc(var(--p) * 50%)',
+      'calc(env(--safe) * 100%)',
+      'calc(attr(data-p %) * 1%)',
+      'calc(sign(10px) * 50%)',
+      'calc(SIGN(10px) * 50%)'
+    ]) {
+      const tokens = tokenize({ css: expr });
+      assert.isTrue(func(tokens), expr);
+    }
+  });
+
+  it('should return true for relative length dimension tokens', () => {
+    for (const expr of [
+      '10em',
+      '2rem',
+      '50vw',
+      '100dvh',
+      '25cqw',
+      '1.5rlh',
+      '10REM'
+    ]) {
+      const tokens = tokenize({ css: expr });
+      assert.isTrue(func(tokens), expr);
+    }
+  });
+
+  it('should return false for resolved math and non-relative units', () => {
+    for (const expr of [
+      '',
+      '50%',
+      '100px',
+      '10cm',
+      '45deg',
+      'calc(10% + 20%)',
+      'calc(max(10%, 20%))',
+      'rgb(10 20 30)'
+    ]) {
+      const tokens = tokenize({ css: expr });
+      assert.isFalse(func(tokens), expr);
+    }
+  });
+
+  it('should resolve unit from extra.unit or fall back to raw suffix', () => {
+    const extraUpperTokens = tokenize({ css: '10px' }).map(token => {
+      const [type, raw, start, end] = token;
+      return [type, raw, start, end, { unit: 'REM' }] as typeof token;
+    });
+    assert.isTrue(func(extraUpperTokens));
+
+    const nonRelativeFallbackTokens = tokenize({ css: '10px' }).map(token => {
+      const [type, raw, start, end] = token;
+      return [type, raw, start, end, undefined] as typeof token;
+    });
+    assert.isFalse(func(nonRelativeFallbackTokens));
+
+    const noUnitTokens = tokenize({ css: '10' }).map(token => {
+      const [type, raw, start, end] = token;
+      return [type, raw, start, end, undefined] as typeof token;
+    });
+    assert.isFalse(func(noUnitTokens));
+  });
 });
 
 describe('parse color space', () => {
@@ -72,6 +141,23 @@ describe('parse color space', () => {
     assert.strictEqual(func('in'), null);
     assert.strictEqual(func('in invalid-space'), null);
     assert.strictEqual(func('in invalid-space longer hue'), null);
+  });
+
+  it('should return null for invalid hue interpolation syntax', () => {
+    // non-polar color space with hue interpolation
+    assert.strictEqual(func('in srgb longer hue'), null);
+    assert.strictEqual(func('in xyz longer hue'), null);
+    assert.strictEqual(func('in oklab shorter hue'), null);
+
+    // missing hue arc before "hue" (csTokens.length < 4)
+    assert.strictEqual(func('in oklch hue'), null);
+
+    // trailing tokens after "hue" (hueIndex !== csTokens.length - 1)
+    assert.strictEqual(func('in oklch longer hue extra'), null);
+
+    // extra tokens without "hue" (csTokens.length !== 2)
+    assert.strictEqual(func('in oklch longer'), null);
+    assert.strictEqual(func('in srgb foo'), null);
   });
 });
 
@@ -246,6 +332,15 @@ describe('parse inner content color items', () => {
       {}
     );
     assert.strictEqual(res, null);
+  });
+
+  it('should return null when an item contains multiple color functions', () => {
+    assert.strictEqual(
+      func(['color(srgb .1 .2 .3) color(srgb .5 .6 .7)']),
+      null
+    );
+    assert.strictEqual(func(['rgb(255 0 0) hsl(120deg 100% 50%)']), null);
+    assert.strictEqual(func(['oklch(0.6 0.15 180) 50% lab(50% 20 -10)']), null);
   });
 });
 
@@ -441,6 +536,34 @@ describe('normalize color items', () => {
       totalPercentage: 100
     });
   });
+
+  it('should clear uniform percentages and reset totalPercentage to MAX_PCT when >= 100%', () => {
+    const colors = [
+      { color: 'red', pct: '50%' },
+      { color: 'blue', pct: '50%' }
+    ];
+    const res = func(colors, 100, opt, resolver);
+    assert.deepEqual(res, {
+      colors: [
+        { color: 'red', pct: '' },
+        { color: 'blue', pct: '' }
+      ],
+      totalPercentage: 100
+    });
+
+    const overColors = [
+      { color: 'red', pct: '60%' },
+      { color: 'blue', pct: '60%' }
+    ];
+    const overRes = func(overColors, 120, opt, resolver);
+    assert.deepEqual(overRes, {
+      colors: [
+        { color: 'red', pct: '' },
+        { color: 'blue', pct: '' }
+      ],
+      totalPercentage: 100
+    });
+  });
 });
 
 describe('format specified value', () => {
@@ -470,7 +593,7 @@ describe('format specified value', () => {
     );
   });
 
-  it('should format color-mix with color space and hue arc', () => {
+  it('should format color-mix with color space and omit hue arc', () => {
     const colors = [
       { color: 'rgb(255, 0, 0)', pct: '50%' },
       { color: 'rgb(0, 0, 255)', pct: '50%' }
@@ -478,7 +601,7 @@ describe('format specified value', () => {
     const res = func('oklch', 'shorter', colors);
     assert.strictEqual(
       res,
-      'color-mix(in oklch shorter hue, rgb(255, 0, 0) 50%, rgb(0, 0, 255) 50%)'
+      'color-mix(in oklch, rgb(255, 0, 0) 50%, rgb(0, 0, 255) 50%)'
     );
   });
 
@@ -491,6 +614,21 @@ describe('format specified value', () => {
     assert.strictEqual(
       res,
       'color-mix(rgb(255, 0, 0) 40%, rgb(0, 0, 255) 60%)'
+    );
+  });
+
+  it('should omit color space when colorSpace is oklab and no non-shorter hue arc is set', () => {
+    const colors = [
+      { color: 'rgb(255, 0, 0)', pct: '50%' },
+      { color: 'rgb(0, 0, 255)', pct: '50%' }
+    ];
+    assert.strictEqual(
+      func('oklab', '', colors),
+      'color-mix(rgb(255, 0, 0) 50%, rgb(0, 0, 255) 50%)'
+    );
+    assert.strictEqual(
+      func('oklab', 'shorter', colors),
+      'color-mix(rgb(255, 0, 0) 50%, rgb(0, 0, 255) 50%)'
     );
   });
 });
@@ -604,6 +742,13 @@ describe('resolve color mix', () => {
     assert.strictEqual(
       func('color-mix(in srgb, red calc(min(80%, 40%)), blue)', resolver),
       'color-mix(in srgb, red calc(40%), blue)'
+    );
+  });
+
+  it('should resolve math function inside color-mix()', () => {
+    assert.strictEqual(
+      func('color-mix(in srgb, red 50%, blue min(50%, 60%))', resolver),
+      'color-mix(in srgb, red 50%, blue calc(50%))'
     );
   });
 

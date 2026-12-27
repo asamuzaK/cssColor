@@ -44,6 +44,17 @@ describe('resolve CSS color', () => {
     const res = func('invalid_color', { format: 'hexAlpha' });
     assert.isNull(res);
   });
+
+  it('should return serialized specified value', () => {
+    const res = func(
+      'color(from color-mix(in xyz, color(xyz 0.7 0.5 0.3), color(xyz 0.7 0.5 0.3)) xyz x y z / alpha)',
+      { format: 'specifiedValue' }
+    );
+    assert.strictEqual(
+      res,
+      'color(from color-mix(in xyz-d65, color(xyz-d65 0.7 0.5 0.3), color(xyz-d65 0.7 0.5 0.3)) xyz-d65 x y z / alpha)'
+    );
+  });
 });
 
 describe('is color', () => {
