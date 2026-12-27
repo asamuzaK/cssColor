@@ -26,31 +26,31 @@ describe('WPT: color-computed-hwb.html', () => {
   it("[test_computed_value] hwb(120 30% 50% / 50%)", () => {
     assert.strictEqual(resolve("hwb(120 30% 50% / 50%)"), "rgba(77, 128, 77, 0.5)");
   });
-  it.skip("[test_computed_value] hwb(none none none)", () => {
+  it("[test_computed_value] hwb(none none none)", () => {
     assert.strictEqual(resolve("hwb(none none none)"), "hwb(none none none)");
   });
   it("[test_computed_value] hwb(0 0% 0%)", () => {
     assert.strictEqual(resolve("hwb(0 0% 0%)"), "rgb(255, 0, 0)");
   });
-  it.skip("[test_computed_value] hwb(none none none / none)", () => {
+  it("[test_computed_value] hwb(none none none / none)", () => {
     assert.strictEqual(resolve("hwb(none none none / none)"), "hwb(none none none / none)");
   });
   it("[test_computed_value] hwb(0 0% 0% / 0)", () => {
     assert.strictEqual(resolve("hwb(0 0% 0% / 0)"), "rgba(255, 0, 0, 0)");
   });
-  it.skip("[test_computed_value] hwb(120 none none)", () => {
+  it("[test_computed_value] hwb(120 none none)", () => {
     assert.strictEqual(resolve("hwb(120 none none)"), "hwb(120 none none)");
   });
   it("[test_computed_value] hwb(120 0% 0%)", () => {
     assert.strictEqual(resolve("hwb(120 0% 0%)"), "rgb(0, 255, 0)");
   });
-  it.skip("[test_computed_value] hwb(120 80% none)", () => {
+  it("[test_computed_value] hwb(120 80% none)", () => {
     assert.strictEqual(resolve("hwb(120 80% none)"), "hwb(120 80% none)");
   });
   it("[test_computed_value] hwb(120 80% 0%)", () => {
     assert.strictEqual(resolve("hwb(120 80% 0%)"), "rgb(204, 255, 204)");
   });
-  it.skip("[test_computed_value] hwb(120 none 50%)", () => {
+  it("[test_computed_value] hwb(120 none 50%)", () => {
     assert.strictEqual(resolve("hwb(120 none 50%)"), "hwb(120 none 50%)");
   });
   it("[test_computed_value] hwb(120 0% 50%)", () => {
@@ -62,7 +62,7 @@ describe('WPT: color-computed-hwb.html', () => {
   it("[test_computed_value] hwb(45 40% 80%)", () => {
     assert.strictEqual(resolve("hwb(45 40% 80%)"), "rgb(85, 85, 85)");
   });
-  it.skip("[test_computed_value] hwb(120 30% 50% / none)", () => {
+  it("[test_computed_value] hwb(120 30% 50% / none)", () => {
     assert.strictEqual(resolve("hwb(120 30% 50% / none)"), "hwb(120 30% 50% / none)");
   });
   it("[test_computed_value] hwb(120 30% 50% / 0)", () => {
@@ -71,7 +71,7 @@ describe('WPT: color-computed-hwb.html', () => {
   it("[test_computed_value] hwb(120 30% 50% / 0%)", () => {
     assert.strictEqual(resolve("hwb(120 30% 50% / 0%)"), "rgba(77, 128, 77, 0)");
   });
-  it.skip("[test_computed_value] hwb(none 100% 50% / none)", () => {
+  it("[test_computed_value] hwb(none 100% 50% / none)", () => {
     assert.strictEqual(resolve("hwb(none 100% 50% / none)"), "hwb(none 100% 50% / none)");
   });
   it("[test_computed_value] hwb(0 100% 50% / 0)", () => {

@@ -106,38 +106,30 @@ describe('compute HSL unit RGB', () => {
   });
 });
 
-describe('has missing relative component', () => {
-  const func = serialize.hasMissingRelativeComponent;
+describe('has missing component', () => {
+  const func = serialize.hasMissingComponent;
 
-  it('should return false when RelativeColorSyntax flag is not set', () => {
-    const parsed = parseColorGeneric('hsl(120 100% 50%)');
-    assert.isFalse(func(parsed));
-
-    const parsedWithNone = parseColorGeneric('hsl(none 100% 50% / none)');
-    assert.isFalse(func(parsedWithNone));
-  });
-
-  it('should return false when RelativeColorSyntax is set and all components are finite', () => {
-    const parsed = parseColorGeneric('hsl(120 100% 50% / 0.5)');
-    parsed.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
+  it('should return false when alpha and all channels are finite', () => {
+    const parsed = parseColorGeneric('rgb(255 0 0 / 0.5)');
     assert.isFalse(func(parsed));
   });
 
-  it('should return true when RelativeColorSyntax is set and alpha is NaN', () => {
-    const parsed = parseColorGeneric('hsl(120 100% 50%)');
-    parsed.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
+  it('should return true when alpha is NaN', () => {
+    const parsed = parseColorGeneric('rgb(255 0 0)');
     parsed.alpha = Number.NaN;
     assert.isTrue(func(parsed));
   });
 
-  it('should return true when RelativeColorSyntax is set and any channel is NaN', () => {
+  it('should return true when any channel is NaN', () => {
     const parsedC1 = parseColorGeneric('hsl(120 100% 50%)');
-    parsedC1.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
     parsedC1.channels = [Number.NaN, 100, 50];
     assert.isTrue(func(parsedC1));
 
+    const parsedC2 = parseColorGeneric('hsl(120 100% 50%)');
+    parsedC2.channels = [120, Number.NaN, 50];
+    assert.isTrue(func(parsedC2));
+
     const parsedC3 = parseColorGeneric('hwb(120 20% 30%)');
-    parsedC3.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
     parsedC3.channels = [120, 20, Number.NaN];
     assert.isTrue(func(parsedC3));
   });
@@ -402,28 +394,48 @@ describe('serialize HWB', () => {
     assert.deepEqual(func(parsedTinted), ['srgb', 0.2, 0.7, 0.2, 0.25]);
   });
 
-  it('should resolve NaN hue (c1) to 0 in serializeHwb', () => {
+  it('should preserve NaN hue (c1) as none in serializeHwb', () => {
     const parsed = parseColorGeneric('hwb(0 0% 0%)');
     parsed.channels = [Number.NaN, 0, 0];
-    assert.deepEqual(func(parsed), ['rgb', 255, 0, 0, 1]);
+    assert.deepEqual(func(parsed), ['hwb', NONE, '0%', '0%', 1]);
   });
 
-  it('should resolve NaN whiteness (c2) to 0 in serializeHwb', () => {
+  it('should preserve NaN whiteness (c2) as none in serializeHwb', () => {
     const parsed = parseColorGeneric('hwb(120 0% 0%)');
     parsed.channels = [120, Number.NaN, 0];
-    assert.deepEqual(func(parsed), ['rgb', 0, 255, 0, 1]);
+    assert.deepEqual(func(parsed), ['hwb', 120, NONE, '0%', 1]);
   });
 
-  it('should resolve NaN blackness (c3) to 0 in serializeHwb', () => {
+  it('should preserve NaN blackness (c3) as none in serializeHwb', () => {
     const parsed = parseColorGeneric('hwb(120 0% 0%)');
     parsed.channels = [120, 0, Number.NaN];
-    assert.deepEqual(func(parsed), ['rgb', 0, 255, 0, 1]);
+    assert.deepEqual(func(parsed), ['hwb', 120, '0%', NONE, 1]);
   });
 
-  it('should resolve all NaN channels (c1, c2, c3) to 0 in serializeHwb', () => {
+  it('should preserve all NaN channels in serializeHwb', () => {
     const parsed = parseColorGeneric('hwb(0 0% 0%)');
     parsed.channels = [Number.NaN, Number.NaN, Number.NaN];
-    assert.deepEqual(func(parsed), ['rgb', 255, 0, 0, 1]);
+    assert.deepEqual(func(parsed), ['hwb', NONE, NONE, NONE, 1]);
+  });
+
+  it('should serialize achromatic wh + bk >= 1 as srgb for color-mix and relative color', () => {
+    const parsedColorMix = parseColorGeneric('hwb(120 60% 60%)');
+    parsedColorMix.syntaxFlags.add(SyntaxFlag.ColorMix);
+    assert.deepEqual(func(parsedColorMix), ['srgb', 0.5, 0.5, 0.5, 1]);
+
+    const parsedRelative = parseColorGeneric('hwb(180 100% 25%)');
+    parsedRelative.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
+    assert.deepEqual(func(parsedRelative), ['srgb', 0.8, 0.8, 0.8, 1]);
+
+    const parsedRounded = parseColorGeneric('hwb(0 100% 200%)');
+    parsedRounded.syntaxFlags.add(SyntaxFlag.ColorMixVariadic);
+    assert.deepEqual(func(parsedRounded), [
+      'srgb',
+      0.333333,
+      0.333333,
+      0.333333,
+      1
+    ]);
   });
 });
 

@@ -596,6 +596,30 @@ describe('parse color generic', () => {
       syntaxFlags: new Set(['color-mix'])
     });
   });
+
+  it('should parse color-mix() in hsl channel when hsl hue is none', () => {
+    const res = func(
+      'color-mix(in hsl, hwb(none none none), hsl(none 0.2 0.4))'
+    );
+    assert.deepEqual(res, {
+      alpha: 1,
+      channels: [Number.NaN, 0.2, 0.4],
+      colorNotation: 'hsl',
+      syntaxFlags: new Set(['color-mix'])
+    });
+  });
+
+  it('should parse color-mix() in hwb channel when hwb hue is none', () => {
+    const res = func(
+      'color-mix(in hwb, hsl(none none none), hwb(none 0.2 0.4))'
+    );
+    assert.deepEqual(res, {
+      alpha: 1,
+      channels: [Number.NaN, 0.2, 0.4],
+      colorNotation: 'hwb',
+      syntaxFlags: new Set(['color-mix'])
+    });
+  });
 });
 
 describe('parse channel value', () => {

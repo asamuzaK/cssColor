@@ -15,49 +15,49 @@ describe('WPT: color-computed-hsl.html', () => {
   it("[fuzzy_test_computed_color] hsl(120 30% 50% / 50%)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 30% 50% / 50%)"), "rgba(89, 166, 89, 0.5)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsl(none none none)", () => {
+  it("[fuzzy_test_computed_color] hsl(none none none)", () => {
     assertFuzzyColor(assert, resolve("hsl(none none none)"), "hsl(none none none)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsl(0 0% 0%)", () => {
     assertFuzzyColor(assert, resolve("hsl(0 0% 0%)"), "rgb(0, 0, 0)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsl(none none none / none)", () => {
+  it("[fuzzy_test_computed_color] hsl(none none none / none)", () => {
     assertFuzzyColor(assert, resolve("hsl(none none none / none)"), "hsl(none none none / none)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsl(0 0% 0% / 0)", () => {
     assertFuzzyColor(assert, resolve("hsl(0 0% 0% / 0)"), "rgba(0, 0, 0, 0)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsla(none none none)", () => {
+  it("[fuzzy_test_computed_color] hsla(none none none)", () => {
     assertFuzzyColor(assert, resolve("hsla(none none none)"), "hsl(none none none)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsla(0 0% 0%)", () => {
     assertFuzzyColor(assert, resolve("hsla(0 0% 0%)"), "rgb(0, 0, 0)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsla(none none none / none)", () => {
+  it("[fuzzy_test_computed_color] hsla(none none none / none)", () => {
     assertFuzzyColor(assert, resolve("hsla(none none none / none)"), "hsl(none none none / none)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsla(0 0% 0% / 0)", () => {
     assertFuzzyColor(assert, resolve("hsla(0 0% 0% / 0)"), "rgba(0, 0, 0, 0)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsl(120 none none)", () => {
+  it("[fuzzy_test_computed_color] hsl(120 none none)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 none none)"), "hsl(120 none none)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsl(120 0% 0%)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 0% 0%)"), "rgb(0, 0, 0)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsl(120 80% none)", () => {
+  it("[fuzzy_test_computed_color] hsl(120 80% none)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 80% none)"), "hsl(120 80% none)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsl(120 80% 0%)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 80% 0%)"), "rgb(0, 0, 0)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsl(120 none 50%)", () => {
+  it("[fuzzy_test_computed_color] hsl(120 none 50%)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 none 50%)"), "hsl(120 none 50%)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsl(120 0% 50%)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 0% 50%)"), "rgb(128, 128, 128)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsl(120 100% 50% / none)", () => {
+  it("[fuzzy_test_computed_color] hsl(120 100% 50% / none)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 100% 50% / none)"), "hsl(120 100% 50% / none)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsl(120 100% 50% / 0)", () => {
@@ -66,7 +66,7 @@ describe('WPT: color-computed-hsl.html', () => {
   it("[fuzzy_test_computed_color] hsl(120 100% 50% / 0%)", () => {
     assertFuzzyColor(assert, resolve("hsl(120 100% 50% / 0%)"), "rgba(0, 255, 0, 0)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] hsl(none 100% 50%)", () => {
+  it("[fuzzy_test_computed_color] hsl(none 100% 50%)", () => {
     assertFuzzyColor(assert, resolve("hsl(none 100% 50%)"), "hsl(none 100% 50%)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] hsl(0 100% 50%)", () => {

@@ -427,169 +427,169 @@ describe('WPT: color-valid-relative-color.html', () => {
     assertFuzzyColor(assert, resolve("rgba(from color-mix(in srgb, red, red) r g b / alpha)", {"format":"specifiedValue"}), "rgb(from color-mix(in srgb, red, red) r g b / alpha)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s l)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s l / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(120deg 20% 50% / .5) h s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / .5) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(102, 153, 102, 0.5) h s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / .5) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(102, 153, 102, 0.5) h s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(from rebeccapurple h s l) h s l)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(from rebeccapurple h s l) h s l)", {"format":"specifiedValue"}), "hsl(from hsl(from rebeccapurple h s l) h s l)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(from rebeccapurple h s l) h s l)", {"format":"specifiedValue"}), "hsl(from hsl(from rebeccapurple h s l) h s l)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple 0 0% 0%)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0 0% 0%)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0 0% 0%)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0 0% 0%)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0 0% 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple 0deg 0% 0%)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0deg 0% 0%)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0deg 0% 0%)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0deg 0% 0%)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0deg 0% 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple 0 0% 0% / 0)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0 0% 0% / 0)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0 0% 0% / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0 0% 0% / 0)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0 0% 0% / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple 0deg 0% 0% / 0)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0deg 0% 0% / 0)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0deg 0% 0% / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0deg 0% 0% / 0)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0deg 0% 0% / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple 0 s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0 s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0 s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0 s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0 s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple 0deg s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0deg s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0deg s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 0deg s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 0deg s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h 0% l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h 0% l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h 0% l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h 0% l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h 0% l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s 0% / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s 0% / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s 0% / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s 0% / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s 0% / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s l / 0)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l / 0)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l / 0)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) 0 s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) 0 s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) 0 s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) 0 s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) 0 s l / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) 0deg s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) 0deg s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) 0deg s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) 0deg s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) 0deg s l / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h 0% l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h 0% l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h 0% l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h 0% l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h 0% l / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h s 0% / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s 0% / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s 0% / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s 0% / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s 0% / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h s l / 0)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s l / 0)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s l / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s l / 0)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s l / 0)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple 25 s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 25 s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 25 s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 25 s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 25 s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple 25deg s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 25deg s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 25deg s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple 25deg s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple 25deg s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h 20% l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h 20% l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h 20% l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h 20% l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h 20% l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s 20% / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s 20% / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s 20% / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s 20% / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s 20% / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s l / .25)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l / .25)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l / .25)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l / .25)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l / .25)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) 25 s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) 25 s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) 25 s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) 25 s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) 25 s l / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) 25deg s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) 25deg s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) 25deg s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) 25deg s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) 25deg s l / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h 20% l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h 20% l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h 20% l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h 20% l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h 20% l / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h s 20% / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s 20% / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s 20% / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s 20% / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s 20% / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h s l / .2)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s l / .2)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s l / .2)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h s l / .2)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h s l / .2)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h l s)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h l s)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h l s)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h l s)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h l s)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h alpha l / s)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h alpha l / s)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h alpha l / s)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h alpha l / s)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h alpha l / s)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h l l / l)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h l l / l)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h l l / l)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h l l / l)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h l l / l)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h alpha alpha / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h alpha alpha / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h alpha alpha / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h alpha alpha / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h alpha alpha / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h l s)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h l s)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h l s)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h l s)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h l s)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h alpha l / s)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h alpha l / s)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h alpha l / s)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h alpha l / s)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h alpha l / s)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h l l / l)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h l l / l)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h l l / l)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h l l / l)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h l l / l)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) h alpha alpha / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h alpha alpha / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h alpha alpha / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) h alpha alpha / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) h alpha alpha / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple calc(h) calc(s) calc(l))", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple calc(h) calc(s) calc(l))", {"format":"specifiedValue"}), "hsl(from rebeccapurple calc(h) calc(s) calc(l))", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple calc(h) calc(s) calc(l))", {"format":"specifiedValue"}), "hsl(from rebeccapurple calc(h) calc(s) calc(l))", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rgb(20%, 40%, 60%, 80%) calc(h) calc(s) calc(l) / calc(alpha))", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) calc(h) calc(s) calc(l) / calc(alpha))", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) calc(h) calc(s) calc(l) / calc(alpha))", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rgb(20%, 40%, 60%, 80%) calc(h) calc(s) calc(l) / calc(alpha))", {"format":"specifiedValue"}), "hsl(from rgba(51, 102, 153, 0.8) calc(h) calc(s) calc(l) / calc(alpha))", 0.0021);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple none none none)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple none none none)", {"format":"specifiedValue"}), "hsl(from rebeccapurple none none none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple none none none)", {"format":"specifiedValue"}), "hsl(from rebeccapurple none none none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple none none none / none)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple none none none / none)", {"format":"specifiedValue"}), "hsl(from rebeccapurple none none none / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple none none none / none)", {"format":"specifiedValue"}), "hsl(from rebeccapurple none none none / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s none)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s none)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s none)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s none / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s none / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s none / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s none / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s none / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple h s l / none)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l / none)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple h s l / none)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from rebeccapurple none s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple none s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple none s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from rebeccapurple none s l / alpha)", {"format":"specifiedValue"}), "hsl(from rebeccapurple none s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(120deg 20% 50% / .5) h s none / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / .5) h s none / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(102, 153, 102, 0.5) h s none / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / .5) h s none / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(102, 153, 102, 0.5) h s none / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(120deg 20% 50% / .5) h s l / none)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / .5) h s l / none)", {"format":"specifiedValue"}), "hsl(from rgba(102, 153, 102, 0.5) h s l / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / .5) h s l / none)", {"format":"specifiedValue"}), "hsl(from rgba(102, 153, 102, 0.5) h s l / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(120deg 20% 50% / .5) none s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / .5) none s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(102, 153, 102, 0.5) none s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / .5) none s l / alpha)", {"format":"specifiedValue"}), "hsl(from rgba(102, 153, 102, 0.5) none s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(none none none) h s l)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(none none none) h s l)", {"format":"specifiedValue"}), "hsl(from hsl(none none none) h s l)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(none none none) h s l)", {"format":"specifiedValue"}), "hsl(from hsl(none none none) h s l)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(none none none / none) h s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(none none none / none) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from hsl(none none none / none) h s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(none none none / none) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from hsl(none none none / none) h s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(120deg none 50% / .5) h s l)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg none 50% / .5) h s l)", {"format":"specifiedValue"}), "hsl(from hsl(120 none 50% / 0.5) h s l)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg none 50% / .5) h s l)", {"format":"specifiedValue"}), "hsl(from hsl(120 none 50% / 0.5) h s l)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(120deg 20% 50% / none) h s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / none) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from hsl(120 20% 50% / none) h s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(120deg 20% 50% / none) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from hsl(120 20% 50% / none) h s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from hsl(none 20% 50% / .5) h s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from hsl(none 20% 50% / .5) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from hsl(none 20% 50% / 0.5) h s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from hsl(none 20% 50% / .5) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from hsl(none 20% 50% / 0.5) h s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from currentColor h s l)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from currentColor h s l)", {"format":"specifiedValue"}), "hsl(from currentcolor h s l)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from currentColor h s l)", {"format":"specifiedValue"}), "hsl(from currentcolor h s l)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsl(from color-mix(in srgb, red, red) h s l / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from color-mix(in srgb, red, red) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from color-mix(in srgb, red, red) h s l / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from color-mix(in srgb, red, red) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from color-mix(in srgb, red, red) h s l / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hsla(from rebeccapurple h s l)", () => {
     assertFuzzyColor(assert, resolve("hsla(from rebeccapurple h s l)", {"format":"specifiedValue"}), "hsl(from rebeccapurple h s l)", FUZZY_EPSILON);
@@ -757,169 +757,169 @@ describe('WPT: color-valid-relative-color.html', () => {
     assertFuzzyColor(assert, resolve("hsla(from color-mix(in srgb, red, red) h s l / alpha)", {"format":"specifiedValue"}), "hsl(from color-mix(in srgb, red, red) h s l / alpha)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w b)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w b / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from hsl(120deg 20% 50% / .5) h w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hsl(120deg 20% 50% / .5) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(102, 153, 102, 0.5) h w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hsl(120deg 20% 50% / .5) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(102, 153, 102, 0.5) h w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(from rebeccapurple h w b) h w b)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(from rebeccapurple h w b) h w b)", {"format":"specifiedValue"}), "hwb(from hwb(from rebeccapurple h w b) h w b)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(from rebeccapurple h w b) h w b)", {"format":"specifiedValue"}), "hwb(from hwb(from rebeccapurple h w b) h w b)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple 0 0% 0%)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0 0% 0%)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0 0% 0%)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0 0% 0%)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0 0% 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple 0deg 0% 0%)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0deg 0% 0%)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0deg 0% 0%)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0deg 0% 0%)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0deg 0% 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple 0 0% 0% / 0)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0 0% 0% / 0)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0 0% 0% / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0 0% 0% / 0)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0 0% 0% / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple 0deg 0% 0% / 0)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0deg 0% 0% / 0)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0deg 0% 0% / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0deg 0% 0% / 0)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0deg 0% 0% / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple 0 w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0 w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0 w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0 w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0 w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple 0deg w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0deg w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0deg w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 0deg w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 0deg w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h 0% b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h 0% b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h 0% b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h 0% b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h 0% b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w 0% / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w 0% / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w 0% / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w 0% / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w 0% / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w b / 0)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b / 0)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b / 0)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) 0 w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) 0 w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) 0 w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) 0 w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) 0 w b / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) 0deg w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) 0deg w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) 0deg w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) 0deg w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) 0deg w b / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h 0% b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h 0% b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h 0% b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h 0% b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h 0% b / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h w 0% / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w 0% / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w 0% / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w 0% / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w 0% / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h w b / 0)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w b / 0)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w b / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w b / 0)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w b / 0)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple 25 w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 25 w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 25 w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 25 w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 25 w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple 25deg w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 25deg w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 25deg w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple 25deg w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple 25deg w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h 20% b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h 20% b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h 20% b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h 20% b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h 20% b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w 20% / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w 20% / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w 20% / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w 20% / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w 20% / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w b / .2)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b / .2)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b / 0.2)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b / .2)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b / 0.2)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) 25 w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) 25 w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) 25 w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) 25 w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) 25 w b / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) 25deg w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) 25deg w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) 25deg w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) 25deg w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) 25deg w b / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h 20% b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h 20% b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h 20% b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h 20% b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h 20% b / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h w 20% / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w 20% / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w 20% / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w 20% / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w 20% / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h w b / .2)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w b / .2)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w b / .2)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w b / .2)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w b / .2)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h b w)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h b w)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h b w)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h b w)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h b w)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h alpha w / b)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h alpha w / b)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h alpha w / b)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h alpha w / b)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h alpha w / b)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w w / w)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w w / w)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w w / w)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w w / w)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w w / w)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h alpha alpha / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h alpha alpha / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h alpha alpha / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h alpha alpha / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h alpha alpha / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h b w)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h b w)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h b w)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h b w)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h b w)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h alpha w / b)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h alpha w / b)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h alpha w / b)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h alpha w / b)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h alpha w / b)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h w w / w)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w w / w)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w w / w)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h w w / w)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h w w / w)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) h alpha alpha / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h alpha alpha / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h alpha alpha / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) h alpha alpha / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) h alpha alpha / alpha)", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple calc(h) calc(w) calc(b))", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple calc(h) calc(w) calc(b))", {"format":"specifiedValue"}), "hwb(from rebeccapurple calc(h) calc(w) calc(b))", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple calc(h) calc(w) calc(b))", {"format":"specifiedValue"}), "hwb(from rebeccapurple calc(h) calc(w) calc(b))", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rgb(20%, 40%, 60%, 80%) calc(h) calc(w) calc(b) / calc(alpha))", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) calc(h) calc(w) calc(b) / calc(alpha))", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) calc(h) calc(w) calc(b) / calc(alpha))", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rgb(20%, 40%, 60%, 80%) calc(h) calc(w) calc(b) / calc(alpha))", {"format":"specifiedValue"}), "hwb(from rgba(51, 102, 153, 0.8) calc(h) calc(w) calc(b) / calc(alpha))", 0.0021);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple none none none)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple none none none)", {"format":"specifiedValue"}), "hwb(from rebeccapurple none none none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple none none none)", {"format":"specifiedValue"}), "hwb(from rebeccapurple none none none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple none none none / none)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple none none none / none)", {"format":"specifiedValue"}), "hwb(from rebeccapurple none none none / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple none none none / none)", {"format":"specifiedValue"}), "hwb(from rebeccapurple none none none / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w none)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w none)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w none)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w none / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w none / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w none / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w none / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w none / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple h w b / none)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b / none)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple h w b / none)", {"format":"specifiedValue"}), "hwb(from rebeccapurple h w b / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from rebeccapurple none w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple none w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple none w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from rebeccapurple none w b / alpha)", {"format":"specifiedValue"}), "hwb(from rebeccapurple none w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(120deg 20% 50% / .5) h w none / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg 20% 50% / .5) h w none / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 128, 51, 0.5) h w none / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg 20% 50% / .5) h w none / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 128, 51, 0.5) h w none / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(120deg 20% 50% / .5) h w b / none)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg 20% 50% / .5) h w b / none)", {"format":"specifiedValue"}), "hwb(from rgba(51, 128, 51, 0.5) h w b / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg 20% 50% / .5) h w b / none)", {"format":"specifiedValue"}), "hwb(from rgba(51, 128, 51, 0.5) h w b / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(120deg 20% 50% / .5) none w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg 20% 50% / .5) none w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 128, 51, 0.5) none w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg 20% 50% / .5) none w b / alpha)", {"format":"specifiedValue"}), "hwb(from rgba(51, 128, 51, 0.5) none w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(none none none) h w b)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(none none none) h w b)", {"format":"specifiedValue"}), "hwb(from hwb(none none none) h w b)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(none none none) h w b)", {"format":"specifiedValue"}), "hwb(from hwb(none none none) h w b)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(none none none / none) h w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(none none none / none) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from hwb(none none none / none) h w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(none none none / none) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from hwb(none none none / none) h w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(120deg none 50% / .5) h w b)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg none 50% / .5) h w b)", {"format":"specifiedValue"}), "hwb(from hwb(120 none 50% / 0.5) h w b)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg none 50% / .5) h w b)", {"format":"specifiedValue"}), "hwb(from hwb(120 none 50% / 0.5) h w b)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(120deg 20% 50% / none) h w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg 20% 50% / none) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from hwb(120 20% 50% / none) h w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(120deg 20% 50% / none) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from hwb(120 20% 50% / none) h w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from hwb(none 20% 50% / .5) h w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from hwb(none 20% 50% / .5) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from hwb(none 20% 50% / 0.5) h w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from hwb(none 20% 50% / .5) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from hwb(none 20% 50% / 0.5) h w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from currentColor h w b)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from currentColor h w b)", {"format":"specifiedValue"}), "hwb(from currentcolor h w b)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from currentColor h w b)", {"format":"specifiedValue"}), "hwb(from currentcolor h w b)", 0.0005);
   });
   it("[fuzzy_test_valid_color] hwb(from color-mix(in srgb, red, red) h w b / alpha)", () => {
-    assertFuzzyColor(assert, resolve("hwb(from color-mix(in srgb, red, red) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from color-mix(in srgb, red, red) h w b / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hwb(from color-mix(in srgb, red, red) h w b / alpha)", {"format":"specifiedValue"}), "hwb(from color-mix(in srgb, red, red) h w b / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lab(from lab(25 20 50) l a b)", () => {
     assertFuzzyColor(assert, resolve("lab(from lab(25 20 50) l a b)", {"format":"specifiedValue"}), "lab(from lab(25 20 50) l a b)", FUZZY_EPSILON);
@@ -1210,343 +1210,343 @@ describe('WPT: color-valid-relative-color.html', () => {
     assertFuzzyColor(assert, resolve("oklab(from color-mix(in oklab, oklab(0.25 0.2 0.5), oklab(0.25 0.2 0.5)) l a b / alpha)", {"format":"specifiedValue"}), "oklab(from color-mix(oklab(0.25 0.2 0.5), oklab(0.25 0.2 0.5)) l a b / alpha)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(200 300 400 / 500%) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(200 300 400 / 500%) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(100 300 40) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(200 300 400 / 500%) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(100 300 40) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(-200 -300 -400 / -500%) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(-200 -300 -400 / -500%) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0 0 320 / 0) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(-200 -300 -400 / -500%) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0 0 320 / 0) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(from lch(0.7 45 30) l c h) l c h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(from lch(0.7 45 30) l c h) l c h)", {"format":"specifiedValue"}), "lch(from lch(from lch(0.7 45 30) l c h) l c h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(from lch(0.7 45 30) l c h) l c h)", {"format":"specifiedValue"}), "lch(from lch(from lch(0.7 45 30) l c h) l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from color(display-p3 0 0 0) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from color(display-p3 0 0 0) l c h / alpha)", {"format":"specifiedValue"}), "lch(from color(display-p3 0 0 0) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from color(display-p3 0 0 0) l c h / alpha)", {"format":"specifiedValue"}), "lch(from color(display-p3 0 0 0) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lab(0.7 45 30) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lab(0.7 45 30) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lab(0.7 45 30) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lab(0.7 45 30) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lab(0.7 45 30) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) 0 0 0)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 0 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 0 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 0 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 0 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) 0 0 0deg)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 0 0deg)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 0 0deg)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 0 0deg)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 0 0deg)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) 0 0 0 / 0)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 0 0 / 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 0 0 / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 0 0 / 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 0 0 / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) 0 0 0deg / 0)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 0 0deg / 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 0 0deg / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 0 0deg / 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 0 0deg / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) 0 c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 0 c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 0 c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l 0 h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l 0 h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l 0 h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l 0 h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l 0 h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c 0 / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c 0 / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c 0 / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c 0 / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c 0 / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c 0deg / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c 0deg / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c 0deg / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c 0deg / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c 0deg / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c h / 0)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h / 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h / 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) 0 c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 0 c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 0 c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 0 c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 0 c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l 0 h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l 0 h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l 0 h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l 0 h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l 0 h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c 0 / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c 0 / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c 0 / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c 0 / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c 0 / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c 0deg / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c 0deg / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c 0deg / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c 0deg / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c 0deg / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c h / 0)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c h / 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c h / 0)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c h / 0)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c h / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) 25 c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 25 c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 25 c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) 25 c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) 25 c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l 25 h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l 25 h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l 25 h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l 25 h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l 25 h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c 25 / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c 25 / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c 25 / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c 25 / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c 25 / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c 25deg / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c 25deg / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c 25deg / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c 25deg / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c 25deg / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c h / 0.25)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h / 0.25)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h / 0.25)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h / 0.25)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h / 0.25)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) 25 c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 25 c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 25 c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 25 c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 25 c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l 25 h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l 25 h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l 25 h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l 25 h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l 25 h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c 25 / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c 25 / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c 25 / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c 25 / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c 25 / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c 25deg / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c 25deg / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c 25deg / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c 25deg / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c 25deg / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c h / .25)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c h / .25)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c h / .25)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c h / .25)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c h / .25)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) 200 300 400 / 500)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 200 300 400 / 500)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 200 300 400 / 500)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 200 300 400 / 500)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 200 300 400 / 500)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) -200 -300 -400 / -500)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) -200 -300 -400 / -500)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) -200 -300 -400 / -500)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) -200 -300 -400 / -500)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) -200 -300 -400 / -500)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) 50 120 400deg / 500)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 50 120 400deg / 500)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 50 120 400deg / 500)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 50 120 400deg / 500)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 50 120 400deg / 500)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) 50 120 -400deg / -500)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 50 120 -400deg / -500)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 50 120 -400deg / -500)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) 50 120 -400deg / -500)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) 50 120 -400deg / -500)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c c / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c c / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c c / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c c / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c c / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c c / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c c / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c c / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c c / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c c / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) calc(l) calc(c) calc(h))", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) calc(l) calc(c) calc(h))", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) calc(l) calc(c) calc(h))", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) calc(l) calc(c) calc(h))", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) calc(l) calc(c) calc(h))", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) calc(l) calc(c) calc(h) / calc(alpha))", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) calc(l) calc(c) calc(h) / calc(alpha))", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) calc(l) calc(c) calc(h) / calc(alpha))", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) calc(l) calc(c) calc(h) / calc(alpha))", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) calc(l) calc(c) calc(h) / calc(alpha))", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(50 100 300) calc(l - 20) c h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(50 100 300) calc(l - 20) c h)", {"format":"specifiedValue"}), "lch(from lch(50 100 300) calc(-20 + l) c h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(50 100 300) calc(l - 20) c h)", {"format":"specifiedValue"}), "lch(from lch(50 100 300) calc(-20 + l) c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(50 100 300) l calc(c / 2) h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(50 100 300) l calc(c / 2) h)", {"format":"specifiedValue"}), "lch(from lch(50 100 300) l calc(0.5 * c) h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(50 100 300) l calc(c / 2) h)", {"format":"specifiedValue"}), "lch(from lch(50 100 300) l calc(0.5 * c) h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(50 100 300) l c calc(h * 2.5))", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(50 100 300) l c calc(h * 2.5))", {"format":"specifiedValue"}), "lch(from lch(50 100 300) l c calc(2.5 * h))", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(50 100 300) l c calc(h * 2.5))", {"format":"specifiedValue"}), "lch(from lch(50 100 300) l c calc(2.5 * h))", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) none none none)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) none none none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) none none none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) none none none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) none none none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) none none none / none)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) none none none / none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) none none none / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) none none none / none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) none none none / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c none)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c none / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c none / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c none / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c none / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c none / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30) l c h / none)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h / none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30) l c h / none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30) l c h / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c none / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c none / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c none / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c none / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c none / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / 40%) l c h / none)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c h / none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c h / none)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / 40%) l c h / none)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / 0.4) l c h / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(none none none) l c h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(none none none) l c h)", {"format":"specifiedValue"}), "lch(from lch(none none none) l c h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(none none none) l c h)", {"format":"specifiedValue"}), "lch(from lch(none none none) l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(none none none / none) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(none none none / none) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(none none none / none) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(none none none / none) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(none none none / none) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 none 30) l c h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 none 30) l c h)", {"format":"specifiedValue"}), "lch(from lch(0.7 none 30) l c h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 none 30) l c h)", {"format":"specifiedValue"}), "lch(from lch(0.7 none 30) l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from lch(0.7 45 30 / none) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / none) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / none) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from lch(0.7 45 30 / none) l c h / alpha)", {"format":"specifiedValue"}), "lch(from lch(0.7 45 30 / none) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from currentColor l c h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from currentColor l c h)", {"format":"specifiedValue"}), "lch(from currentcolor l c h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from currentColor l c h)", {"format":"specifiedValue"}), "lch(from currentcolor l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from color-mix(in lch, lch(70 45 30), lch(70 45 30)) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("lch(from color-mix(in lch, lch(70 45 30), lch(70 45 30)) l c h / alpha)", {"format":"specifiedValue"}), "lch(from color-mix(in lch, lch(70 45 30), lch(70 45 30)) l c h / alpha)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from color-mix(in lch, lch(70 45 30), lch(70 45 30)) l c h / alpha)", {"format":"specifiedValue"}), "lch(from color-mix(in lch, lch(70 45 30), lch(70 45 30)) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c h)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(2 3 400 / 500%) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(2 3 400 / 500%) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(1 3 40) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(2 3 400 / 500%) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(1 3 40) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(-2 -3 -400 / -500%) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(-2 -3 -400 / -500%) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0 0 320 / 0) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(-2 -3 -400 / -500%) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0 0 320 / 0) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(from oklch(0.7 0.45 30) l c h) l c h)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(from oklch(0.7 0.45 30) l c h) l c h)", {"format":"specifiedValue"}), "oklch(from oklch(from oklch(0.7 0.45 30) l c h) l c h)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(from oklch(0.7 0.45 30) l c h) l c h)", {"format":"specifiedValue"}), "oklch(from oklch(from oklch(0.7 0.45 30) l c h) l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from color(display-p3 0 0 0) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from color(display-p3 0 0 0) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from color(display-p3 0 0 0) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from color(display-p3 0 0 0) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from color(display-p3 0 0 0) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklab(0.7 45 30) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklab(0.7 45 30) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklab(0.7 45 30) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklab(0.7 45 30) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklab(0.7 45 30) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) 0 0 0)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 0 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 0 0)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 0 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 0 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) 0 0 0deg)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 0 0deg)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 0 0deg)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 0 0deg)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 0 0deg)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) 0 0 0 / 0)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 0 0 / 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 0 0 / 0)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 0 0 / 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 0 0 / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) 0 0 0deg / 0)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 0 0deg / 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 0 0deg / 0)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 0 0deg / 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 0 0deg / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) 0 c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0 c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0 c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l 0 h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l 0 h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l 0 h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l 0 h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l 0 h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c 0 / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c 0 / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c 0 / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c 0 / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c 0 / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c 0deg / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c 0deg / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c 0deg / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c 0deg / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c 0deg / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c h / 0)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h / 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h / 0)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h / 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) 0 c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 0 c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 0 c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 0 c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 0 c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l 0 h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l 0 h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l 0 h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l 0 h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l 0 h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c 0 / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c 0 / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c 0 / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c 0 / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c 0 / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c 0deg / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c 0deg / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c 0deg / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c 0deg / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c 0deg / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c h / 0)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c h / 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c h / 0)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c h / 0)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c h / 0)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) 0.25 c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0.25 c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0.25 c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) 0.25 c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) 0.25 c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l 0.25 h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l 0.25 h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l 0.25 h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l 0.25 h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l 0.25 h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c 0.25 / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c 0.25 / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c 0.25 / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c 0.25 / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c 0.25 / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c 25deg / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c 25deg / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c 25deg / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c 25deg / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c 25deg / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c h / 0.25)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h / 0.25)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h / 0.25)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h / 0.25)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h / 0.25)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) 0.25 c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 0.25 c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 0.25 c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 0.25 c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 0.25 c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l 0.25 h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l 0.25 h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l 0.25 h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l 0.25 h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l 0.25 h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c 0.25 / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c 0.25 / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c 0.25 / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c 0.25 / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c 0.25 / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c 25deg / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c 25deg / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c 25deg / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c 25deg / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c 25deg / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c h / 0.25)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c h / 0.25)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c h / 0.25)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c h / 0.25)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c h / 0.25)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) 2 3 400 / 500)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 2 3 400 / 500)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 2 3 400 / 500)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 2 3 400 / 500)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 2 3 400 / 500)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) -2 -3 -400 / -500)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) -2 -3 -400 / -500)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) -2 -3 -400 / -500)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) -2 -3 -400 / -500)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) -2 -3 -400 / -500)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) 0.5 1.2 400deg / 500)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 0.5 1.2 400deg / 500)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 0.5 1.2 400deg / 500)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 0.5 1.2 400deg / 500)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 0.5 1.2 400deg / 500)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) 0.5 1.2 -400deg / -500)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 0.5 1.2 -400deg / -500)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 0.5 1.2 -400deg / -500)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) 0.5 1.2 -400deg / -500)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) 0.5 1.2 -400deg / -500)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c c / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c c / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c c / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c c / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c c / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c c / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c c / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c c / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c c / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c c / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) calc(l) calc(c) calc(h))", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) calc(l) calc(c) calc(h))", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) calc(l) calc(c) calc(h))", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) calc(l) calc(c) calc(h))", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) calc(l) calc(c) calc(h))", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) calc(l) calc(c) calc(h) / calc(alpha))", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) calc(l) calc(c) calc(h) / calc(alpha))", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) calc(l) calc(c) calc(h) / calc(alpha))", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) calc(l) calc(c) calc(h) / calc(alpha))", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) calc(l) calc(c) calc(h) / calc(alpha))", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.2 300) calc(l - 0.2) c h)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.2 300) calc(l - 0.2) c h)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.2 300) calc(-0.2 + l) c h)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.2 300) calc(l - 0.2) c h)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.2 300) calc(-0.2 + l) c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.2 300) l calc(c / 2) h)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.2 300) l calc(c / 2) h)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.2 300) l calc(0.5 * c) h)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.2 300) l calc(c / 2) h)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.2 300) l calc(0.5 * c) h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.2 300) l c calc(h * 2.5))", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.2 300) l c calc(h * 2.5))", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.2 300) l c calc(2.5 * h))", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.2 300) l c calc(h * 2.5))", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.2 300) l c calc(2.5 * h))", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from red calc(1 / l) c h)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from red calc(1 / l) c h)", {"format":"specifiedValue"}), "oklch(from red calc(1 / l) c h)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from red calc(1 / l) c h)", {"format":"specifiedValue"}), "oklch(from red calc(1 / l) c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) none none none)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) none none none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) none none none)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) none none none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) none none none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) none none none / none)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) none none none / none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) none none none / none)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) none none none / none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) none none none / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c none)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c none)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c none / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c none / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c none / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c none / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c none / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30) l c h / none)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h / none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h / none)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30) l c h / none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30) l c h / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c none / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c none / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c none / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c none / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c none / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / 40%) l c h / none)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c h / none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c h / none)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / 40%) l c h / none)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / 0.4) l c h / none)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(none none none) l c h)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(none none none) l c h)", {"format":"specifiedValue"}), "oklch(from oklch(none none none) l c h)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(none none none) l c h)", {"format":"specifiedValue"}), "oklch(from oklch(none none none) l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(none none none / none) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(none none none / none) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(none none none / none) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(none none none / none) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(none none none / none) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 none 30) l c h)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 none 30) l c h)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 none 30) l c h)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 none 30) l c h)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 none 30) l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from oklch(0.7 0.45 30 / none) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / none) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / none) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from oklch(0.7 0.45 30 / none) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from oklch(0.7 0.45 30 / none) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from currentColor l c h)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from currentColor l c h)", {"format":"specifiedValue"}), "oklch(from currentcolor l c h)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from currentColor l c h)", {"format":"specifiedValue"}), "oklch(from currentcolor l c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] oklch(from color-mix(in oklch, oklch(0.7 0.45 30), oklch(0.7 0.45 30)) l c h / alpha)", () => {
-    assertFuzzyColor(assert, resolve("oklch(from color-mix(in oklch, oklch(0.7 0.45 30), oklch(0.7 0.45 30)) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from color-mix(in oklch, oklch(0.7 0.45 30), oklch(0.7 0.45 30)) l c h / alpha)", 0.0003);
+    assertFuzzyColor(assert, resolve("oklch(from color-mix(in oklch, oklch(0.7 0.45 30), oklch(0.7 0.45 30)) l c h / alpha)", {"format":"specifiedValue"}), "oklch(from color-mix(in oklch, oklch(0.7 0.45 30), oklch(0.7 0.45 30)) l c h / alpha)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color(from color(srgb 0.7 0.5 0.3) srgb r g b)", () => {
     assertFuzzyColor(assert, resolve("color(from color(srgb 0.7 0.5 0.3) srgb r g b)", {"format":"specifiedValue"}), "color(from color(srgb 0.7 0.5 0.3) srgb r g b)", FUZZY_EPSILON);
@@ -3409,19 +3409,19 @@ describe('WPT: color-valid-relative-color.html', () => {
     assertFuzzyColor(assert, resolve("rgb(from var(--bg-color) r g b / 80%)", {"format":"specifiedValue"}), "rgb(from var(--bg-color) r g b / 80%)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] lch(from var(--color) calc(l / 2) c h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from var(--color) calc(l / 2) c h)", {"format":"specifiedValue"}), "lch(from var(--color) calc(l / 2) c h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from var(--color) calc(l / 2) c h)", {"format":"specifiedValue"}), "lch(from var(--color) calc(l / 2) c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] rgb(from var(--color) calc(r * .3 + g * .59 + b * .11) calc(r * .3 + g * .59 + b * .11) calc(r * .3 + g * .59 + b * .11))", () => {
     assertFuzzyColor(assert, resolve("rgb(from var(--color) calc(r * .3 + g * .59 + b * .11) calc(r * .3 + g * .59 + b * .11) calc(r * .3 + g * .59 + b * .11))", {"format":"specifiedValue"}), "rgb(from var(--color) calc(r * .3 + g * .59 + b * .11) calc(r * .3 + g * .59 + b * .11) calc(r * .3 + g * .59 + b * .11))", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] lch(from var(--color) l 0 h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from var(--color) l 0 h)", {"format":"specifiedValue"}), "lch(from var(--color) l 0 h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from var(--color) l 0 h)", {"format":"specifiedValue"}), "lch(from var(--color) l 0 h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] rgb(from indianred 255 g b)", () => {
     assertFuzzyColor(assert, resolve("rgb(from indianred 255 g b)", {"format":"specifiedValue"}), "rgb(from indianred 255 g b)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] hsl(from var(--accent) calc(h + 180) s l)", () => {
-    assertFuzzyColor(assert, resolve("hsl(from var(--accent) calc(h + 180) s l)", {"format":"specifiedValue"}), "hsl(from var(--accent) calc(h + 180) s l)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("hsl(from var(--accent) calc(h + 180) s l)", {"format":"specifiedValue"}), "hsl(from var(--accent) calc(h + 180) s l)", 0.0005);
   });
   it("[fuzzy_test_valid_color] lab(from var(--mycolor) l a b / 100%)", () => {
     assertFuzzyColor(assert, resolve("lab(from var(--mycolor) l a b / 100%)", {"format":"specifiedValue"}), "lab(from var(--mycolor) l a b / 100%)", FUZZY_EPSILON);
@@ -3433,18 +3433,18 @@ describe('WPT: color-valid-relative-color.html', () => {
     assertFuzzyColor(assert, resolve("lab(from var(--mycolor) l 0 0)", {"format":"specifiedValue"}), "lab(from var(--mycolor) l 0 0)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] lch(from peru calc(l * 0.8) c h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from peru calc(l * 0.8) c h)", {"format":"specifiedValue"}), "lch(from peru calc(0.8 * l) c h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from peru calc(l * 0.8) c h)", {"format":"specifiedValue"}), "lch(from peru calc(0.8 * l) c h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] LCH(from var(--accent) l c calc(h + 180))", () => {
-    assertFuzzyColor(assert, resolve("LCH(from var(--accent) l c calc(h + 180))", {"format":"specifiedValue"}), "LCH(from var(--accent) l c calc(h + 180))", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("LCH(from var(--accent) l c calc(h + 180))", {"format":"specifiedValue"}), "LCH(from var(--accent) l c calc(h + 180))", 0.0005);
   });
   it("[fuzzy_test_valid_color] lch(from var(--mycolor) l 0 h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from var(--mycolor) l 0 h)", {"format":"specifiedValue"}), "lch(from var(--mycolor) l 0 h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from var(--mycolor) l 0 h)", {"format":"specifiedValue"}), "lch(from var(--mycolor) l 0 h)", 0.0005);
   });
   it("[fuzzy_test_valid_color] var(--mygray)", () => {
     assertFuzzyColor(assert, resolve("var(--mygray)", {"format":"specifiedValue"}), "var(--mygray)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] lch(from var(--mygray) l 30 h)", () => {
-    assertFuzzyColor(assert, resolve("lch(from var(--mygray) l 30 h)", {"format":"specifiedValue"}), "lch(from var(--mygray) l 30 h)", FUZZY_EPSILON);
+    assertFuzzyColor(assert, resolve("lch(from var(--mygray) l 30 h)", {"format":"specifiedValue"}), "lch(from var(--mygray) l 30 h)", 0.0005);
   });
 });

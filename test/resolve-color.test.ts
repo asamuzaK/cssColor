@@ -370,11 +370,11 @@ describe('resolve color', () => {
   );
 
   it.each([
-    ['color-mix(in hsl, white, black)', 'color(srgb 0.5 0.5 0.5)'],
-    ['color-mix(in hsl, white, transparent)', 'color(srgb 1 1 1 / 0.5)'],
+    ['color-mix(in hsl, white, black)', 'hsl(none 0% 50%)'],
+    ['color-mix(in hsl, white, transparent)', 'hsl(none 0% 100% / 0.5)'],
     [
       'color-mix(in hwb, hsl(none 50% 50%), hsl(none 50% 50%))',
-      'color(srgb 0.75 0.25 0.25)'
+      'hwb(none 25% 25%)'
     ]
   ])('should resolve %s with missing components', (value, expected) => {
     assert.strictEqual(func(value), expected);

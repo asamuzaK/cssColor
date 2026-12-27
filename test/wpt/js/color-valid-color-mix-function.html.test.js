@@ -13,34 +13,34 @@ describe('WPT: color-valid-color-mix-function.html', () => {
     assertFuzzyColor(assert, resolve("color-mix(in srgb, 70% red, 50% blue)", {"format":"specifiedValue"}), "color-mix(in srgb, red 70%, blue 50%)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, red, blue)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red, blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red, blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red, blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red, blue)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, red calc(20%), blue)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red calc(20%), blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red calc(20%), blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red calc(20%), blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red calc(20%), blue)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, red calc(var(--v)*1%), blue)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red calc(var(--v)*1%), blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red calc(var(--v)*1%), blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red calc(var(--v)*1%), blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red calc(var(--v)*1%), blue)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, currentcolor, blue)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, currentcolor, blue)", {"format":"specifiedValue"}), "color-mix(in hsl, currentcolor, blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, currentcolor, blue)", {"format":"specifiedValue"}), "color-mix(in hsl, currentcolor, blue)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, red 60%, blue 40%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red 60%, blue 40%)", {"format":"specifiedValue"}), "color-mix(in hsl, red 60%, blue 40%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red 60%, blue 40%)", {"format":"specifiedValue"}), "color-mix(in hsl, red 60%, blue 40%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, red 50%, blue)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red 50%, blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red, blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red 50%, blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red, blue)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, red, blue 50%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red, blue 50%)", {"format":"specifiedValue"}), "color-mix(in hsl, red, blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red, blue 50%)", {"format":"specifiedValue"}), "color-mix(in hsl, red, blue)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in lch decreasing hue, red, hsl(120, 100%, 50%))", () => {
     assertFuzzyColor(assert, resolve("color-mix(in lch decreasing hue, red, hsl(120, 100%, 50%))", {"format":"specifiedValue"}), "color-mix(in lch decreasing hue, red, rgb(0, 255, 0))", 0.0006);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, red calc(50% * sign(100em - 1px)), blue)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red calc(50% * sign(100em - 1px)), blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red calc(50% * sign(100em - 1px)), blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red calc(50% * sign(100em - 1px)), blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red calc(50% * sign(100em - 1px)), blue)", 0.0005);
   });
   it.skip("[fuzzy_test_valid_color] color-mix(in hsl, red calc(10% * sibling-index()), blue)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red calc(10% * sibling-index()), blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red calc(10% * sibling-index()), blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red calc(10% * sibling-index()), blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red calc(10% * sibling-index()), blue)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, hsl(120deg 10% 20%), hsl(30deg 30% 40%))", () => {
     assertFuzzyColor(assert, resolve("color-mix(in hsl, hsl(120deg 10% 20%), hsl(30deg 30% 40%))", {"format":"specifiedValue"}), "color-mix(in hsl, rgb(46, 56, 46), rgb(133, 102, 71))", 1);
@@ -439,37 +439,37 @@ describe('WPT: color-valid-color-mix-function.html', () => {
     assertFuzzyColor(assert, resolve("color-mix(in hwb, hwb(120deg 10% 20% / none), hwb(30deg 30% 40% / none))", {"format":"specifiedValue"}), "color-mix(in hwb, hwb(120 10% 20% / none), hwb(30 30% 40% / none))", 1);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, color(display-p3 0 1 0) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, color(display-p3 0 1 0) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, color(display-p3 0 1 0) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, color(display-p3 0 1 0) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, color(display-p3 0 1 0) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, lab(100 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, lab(100 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, lab(100 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, lab(100 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, lab(100 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, lab(0 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, lab(0 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, lab(0 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, lab(0 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, lab(0 104.3 -50.9) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, lch(100 116 334) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, lch(100 116 334) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, lch(100 116 334) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, lch(100 116 334) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, lch(100 116 334) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, lch(0 116 334) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, lch(0 116 334) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, lch(0 116 334) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, lch(0 116 334) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, lch(0 116 334) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, oklab(100 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklab(100 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklab(1 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklab(100 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklab(1 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, oklab(0 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklab(0 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklab(0 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklab(0 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklab(0 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, oklch(100 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklch(100 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklch(100 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, oklch(0 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklch(0 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklch(0 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklch(0 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklch(0 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, oklab(1 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklab(1 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklab(1 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklab(1 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklab(1 0.365 -0.16) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in hwb, hwb(120deg 10% 20%) 0%, hwb(30deg 30% 40%) 0%)", () => {
     assertFuzzyColor(assert, resolve("color-mix(in hwb, hwb(120deg 10% 20%) 0%, hwb(30deg 30% 40%) 0%)", {"format":"specifiedValue"}), "color-mix(in hwb, rgb(26, 204, 26) 0%, rgb(153, 115, 77) 0%)", 1);
@@ -2014,7 +2014,7 @@ describe('WPT: color-valid-color-mix-function.html', () => {
     assertFuzzyColor(assert, resolve("color-mix(in srgb, red, green, blue)", {"format":"specifiedValue"}), "color-mix(in srgb, red, green, blue)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_valid_color] color-mix(in hsl, red, green, blue)", () => {
-    assertFuzzyColor(assert, resolve("color-mix(in hsl, red, green, blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red, green, blue)", 0.0003);
+    assertFuzzyColor(assert, resolve("color-mix(in hsl, red, green, blue)", {"format":"specifiedValue"}), "color-mix(in hsl, red, green, blue)", 0.0005);
   });
   it("[fuzzy_test_valid_color] color-mix(in srgb, red 50%, green 30%, blue 20%)", () => {
     assertFuzzyColor(assert, resolve("color-mix(in srgb, red 50%, green 30%, blue 20%)", {"format":"specifiedValue"}), "color-mix(in srgb, red 50%, green 30%, blue 20%)", FUZZY_EPSILON);

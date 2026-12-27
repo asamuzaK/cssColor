@@ -1,5 +1,11 @@
 export const FUZZY_EPSILON = 1e-4;
-const HUE_FUNCTIONS = new Set(['hsl', 'lch', 'oklch']);
+const HUE_CHANNEL_INDEX = {
+  hsl: 0,
+  hwb: 0,
+  lch: 2,
+  oklch: 2
+};
+const PERCENT_TOKEN_RE = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)%$/i;
 
 /**
  * The approx helper
@@ -112,6 +118,18 @@ const parseColorNode = value => {
   return { fn, args, alpha };
 };
 
+const parsePercentToken = value => {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const match = PERCENT_TOKEN_RE.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  const num = Number(match[1]);
+  return Number.isFinite(num) ? num : null;
+};
+
 const assertFuzzyToken = (
   assert,
   actual,
@@ -128,10 +146,10 @@ const assertFuzzyToken = (
   if (aNode && eNode) {
     assert.strictEqual(aNode.fn, eNode.fn, context);
     assert.strictEqual(aNode.args.length, eNode.args.length, context);
-    const checkHue = HUE_FUNCTIONS.has(eNode.fn);
+    const hueIndex = HUE_CHANNEL_INDEX[eNode.fn];
     for (let i = 0; i < eNode.args.length; i += 1) {
       assertFuzzyToken(assert, aNode.args[i], eNode.args[i], eps, context, {
-        isHue: checkHue && i === 2
+        isHue: i === hueIndex
       });
     }
     if (eNode.alpha !== undefined || aNode.alpha !== undefined) {
@@ -158,6 +176,12 @@ const assertFuzzyToken = (
       diff = Math.min(diff, wrapped);
     }
     assert.isAtMost(diff, eps, context);
+    return;
+  }
+  const actualPct = parsePercentToken(actual);
+  const expectedPct = parsePercentToken(expected);
+  if (actualPct !== null && expectedPct !== null) {
+    assert.isAtMost(Math.abs(actualPct - expectedPct), eps, context);
     return;
   }
   assert.strictEqual(actual, expected, context);

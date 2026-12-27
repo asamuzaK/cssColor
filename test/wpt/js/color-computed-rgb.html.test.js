@@ -6,52 +6,52 @@ import { resolve } from '../../../src/index.js';
 import { assertFuzzyColor, FUZZY_EPSILON } from '../../resource/helper.mjs';
 
 describe('WPT: color-computed-rgb.html', () => {
-  it.skip("[fuzzy_test_computed_color] rgb(none none none)", () => {
+  it("[fuzzy_test_computed_color] rgb(none none none)", () => {
     assertFuzzyColor(assert, resolve("rgb(none none none)"), "color(srgb none none none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgb(none none none / none)", () => {
+  it("[fuzzy_test_computed_color] rgb(none none none / none)", () => {
     assertFuzzyColor(assert, resolve("rgb(none none none / none)"), "color(srgb none none none / none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgb(128 none none)", () => {
+  it("[fuzzy_test_computed_color] rgb(128 none none)", () => {
     assertFuzzyColor(assert, resolve("rgb(128 none none)"), "color(srgb 0.501961 none none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgb(128 none none / none)", () => {
+  it("[fuzzy_test_computed_color] rgb(128 none none / none)", () => {
     assertFuzzyColor(assert, resolve("rgb(128 none none / none)"), "color(srgb 0.501961 none none / none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgb(none none none / .5)", () => {
+  it("[fuzzy_test_computed_color] rgb(none none none / .5)", () => {
     assertFuzzyColor(assert, resolve("rgb(none none none / .5)"), "color(srgb none none none / 0.5)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgb(20% none none)", () => {
+  it("[fuzzy_test_computed_color] rgb(20% none none)", () => {
     assertFuzzyColor(assert, resolve("rgb(20% none none)"), "color(srgb 0.2 none none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgb(20% none none / none)", () => {
+  it("[fuzzy_test_computed_color] rgb(20% none none / none)", () => {
     assertFuzzyColor(assert, resolve("rgb(20% none none / none)"), "color(srgb 0.2 none none / none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgb(none none none / 50%)", () => {
+  it("[fuzzy_test_computed_color] rgb(none none none / 50%)", () => {
     assertFuzzyColor(assert, resolve("rgb(none none none / 50%)"), "color(srgb none none none / 0.5)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgba(none none none)", () => {
+  it("[fuzzy_test_computed_color] rgba(none none none)", () => {
     assertFuzzyColor(assert, resolve("rgba(none none none)"), "color(srgb none none none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgba(none none none / none)", () => {
+  it("[fuzzy_test_computed_color] rgba(none none none / none)", () => {
     assertFuzzyColor(assert, resolve("rgba(none none none / none)"), "color(srgb none none none / none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgba(128 none none)", () => {
+  it("[fuzzy_test_computed_color] rgba(128 none none)", () => {
     assertFuzzyColor(assert, resolve("rgba(128 none none)"), "color(srgb 0.501961 none none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgba(128 none none / none)", () => {
+  it("[fuzzy_test_computed_color] rgba(128 none none / none)", () => {
     assertFuzzyColor(assert, resolve("rgba(128 none none / none)"), "color(srgb 0.501961 none none / none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgba(none none none / .5)", () => {
+  it("[fuzzy_test_computed_color] rgba(none none none / .5)", () => {
     assertFuzzyColor(assert, resolve("rgba(none none none / .5)"), "color(srgb none none none / 0.5)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgba(20% none none)", () => {
+  it("[fuzzy_test_computed_color] rgba(20% none none)", () => {
     assertFuzzyColor(assert, resolve("rgba(20% none none)"), "color(srgb 0.2 none none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgba(20% none none / none)", () => {
+  it("[fuzzy_test_computed_color] rgba(20% none none / none)", () => {
     assertFuzzyColor(assert, resolve("rgba(20% none none / none)"), "color(srgb 0.2 none none / none)", FUZZY_EPSILON);
   });
-  it.skip("[fuzzy_test_computed_color] rgba(none none none / 50%)", () => {
+  it("[fuzzy_test_computed_color] rgba(none none none / 50%)", () => {
     assertFuzzyColor(assert, resolve("rgba(none none none / 50%)"), "color(srgb none none none / 0.5)", FUZZY_EPSILON);
   });
   it("[fuzzy_test_computed_color] rgb(00, 51, 102)", () => {

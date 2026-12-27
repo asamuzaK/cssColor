@@ -50,8 +50,7 @@ const SKIP_KEYS = [
   [/\bvar\(/i],
   [/\bcalc\(/i],
   [/\dcq(?:[bhiw]|max|min)/i],
-  [/\dem/i],
-  [/\bfrom\b/i, /\bnone\b/i]
+  [/\dem/i]
 ];
 
 const SYSTEM_COLORS = [
@@ -65,11 +64,16 @@ const UNSUPPORTED_COLORS = [
   /\bsibling-(?:index|count)\b/i
 ];
 
+const NESTED_COLOR_SPACE_RE = /\b(?:lch|oklch|lab|oklab)\(/i;
+
+const RELATIVE_RGB_COARSE_RE =
+  /^(?:hsl|hwb)\(\s*from\s+rgb\(\s*20%,\s*40%,\s*60%,\s*80%\s*\)/i;
+
 const FUZZY_EPSILON_OVERRIDES = [
   {
-    // Upstream color-parser HSL/HWB channel precision drift (~1.7e-4 to 2.6e-4)
-    pattern: /^color-mix\(\s*in (?:hsl|hwb)\b/i,
-    epsilon: 0.0003
+    // WPT color-computed-relative-color.html expectations rounded to ~0.01 (diff ~0.002064)
+    match: input => RELATIVE_RGB_COARSE_RE.test(input),
+    epsilon: 0.0021
   },
   {
     // WPT lch expectations can be rounded to 2-3 decimals (e.g. 54.29 vs 54.2905)
@@ -77,19 +81,36 @@ const FUZZY_EPSILON_OVERRIDES = [
     epsilon: 0.0006
   },
   {
+    // color-mix() with nested lch/oklch/lab/oklab operands in hsl/hwb
+    match: input =>
+      /^color-mix\(\s*in (?:hsl|hwb)(?:[\s,)]|$)/i.test(input) &&
+      NESTED_COLOR_SPACE_RE.test(input),
+    epsilon: 0.0005
+  },
+  {
+    // Upstream color-parser HSL/HWB channel precision drift & 6-sig-fig rounding
+    pattern: /^color-mix\(\s*in (?:hsl|hwb)\b/i,
+    epsilon: 0.0005
+  },
+  {
     // roundToPrecision() uses toPrecision(6), capping oklch hue decimals (~5e-4 drift)
     pattern: /^color-mix\(\s*in oklch\b/i,
+    epsilon: 0.0005
+  },
+  {
+    // roundToPrecision() uses toPrecision(6), capping oklch hue/channel decimals
+    pattern: /^oklch\(\s*from\b/i,
+    epsilon: 0.0005
+  },
+  {
+    // Relative color conversions through 6-sig-fig serialization
+    pattern: /^(?:hsl|hwb|lch)\(\s*from\b/i,
     epsilon: 0.0005
   },
   {
     // WPT oklab expectations can be coarser (~2.3e-4 diff vs 6-sig-fig output)
     pattern: /^color-mix\(\s*(?:in oklab\b|white\b|blue\b)/i,
     epsilon: 0.0004
-  },
-  {
-    // roundToPrecision() uses toPrecision(6), capping oklch hue decimals (~3e-4 drift)
-    pattern: /^oklch\(\s*from\b/i,
-    epsilon: 0.0003
   }
 ];
 
@@ -487,10 +508,13 @@ const getFuzzyEpsilonOverride = testCase => {
   if (!testCase.fuzzy) {
     return undefined;
   }
-  const match = FUZZY_EPSILON_OVERRIDES.find(({ pattern }) =>
-    pattern.test(testCase.input)
-  );
-  return match?.epsilon;
+  const entry = FUZZY_EPSILON_OVERRIDES.find(({ match, pattern }) => {
+    if (typeof match === 'function') {
+      return match(testCase.input);
+    }
+    return pattern?.test(testCase.input);
+  });
+  return entry?.epsilon;
 };
 
 /**

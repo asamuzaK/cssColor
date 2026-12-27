@@ -76,17 +76,13 @@ export const computeHslUnitRgb = (
 };
 
 /**
- * Checks if a relative color has missing components without `none` keywords,
- * e.g. the powerless hue of an achromatic origin color.
+ * Checks if a color has missing components with `none` keywords.
  * @param value - The color data to check.
  * @returns True if the relative color has a missing component.
  */
-export const hasMissingRelativeComponent = (value: ColorData): boolean => {
-  const { alpha, channels, syntaxFlags } = value;
-  return (
-    syntaxFlags.has(SyntaxFlag.RelativeColorSyntax) &&
-    (Number.isNaN(alpha) || channels.some(Number.isNaN))
-  );
+export const hasMissingComponent = (value: ColorData): boolean => {
+  const { alpha, channels } = value;
+  return Number.isNaN(alpha) || channels.some(Number.isNaN);
 };
 
 /**
@@ -120,10 +116,13 @@ export const serializeHsl = (
   const { caller, format } = opt;
   const alphaValue = serializeAlpha(alpha);
   const alphaValueIsNaN = Number.isNaN(alphaValue);
+  const isColorMix =
+    syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
+    syntaxFlags.has(SyntaxFlag.ColorMix);
+  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
+  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const preserveNone =
-    format === VAL_MIX ||
-    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
-    hasMissingRelativeComponent(value);
+    format === VAL_MIX || alphaValueIsNaN || hasMissingComponent(value);
   if (preserveNone) {
     return [
       colorNotation,
@@ -133,11 +132,6 @@ export const serializeHsl = (
       alphaValueIsNaN ? NONE : alphaValue
     ];
   }
-  const isColorMix =
-    syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
-    syntaxFlags.has(SyntaxFlag.ColorMix);
-  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
-  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const [r, g, b] = computeHslUnitRgb(c1, c2, c3, isRelativeColor, isColorMix);
   if (isColorMix || isRelativeColor) {
     return [
@@ -190,10 +184,13 @@ export const serializeHwb = (
   const { format } = opt;
   const alphaValue = serializeAlpha(alpha);
   const alphaValueIsNaN = Number.isNaN(alphaValue);
+  const isColorMix =
+    syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
+    syntaxFlags.has(SyntaxFlag.ColorMix);
+  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
+  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const preserveNone =
-    format === VAL_MIX ||
-    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
-    hasMissingRelativeComponent(value);
+    format === VAL_MIX || alphaValueIsNaN || hasMissingComponent(value);
   if (preserveNone) {
     return [
       colorNotation,
@@ -203,21 +200,16 @@ export const serializeHwb = (
       alphaValueIsNaN ? NONE : alphaValue
     ];
   }
-  const isColorMix =
-    syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
-    syntaxFlags.has(SyntaxFlag.ColorMix);
-  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
-  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
-  // Missing components are resolved as 0.
-  const h = Number.isNaN(c1) ? 0 : c1;
-  const wh = (Number.isNaN(c2) ? 0 : c2) / MAX_PCT;
-  const bk = (Number.isNaN(c3) ? 0 : c3) / MAX_PCT;
+  const h = c1;
+  const wh = c2 / MAX_PCT;
+  const bk = c3 / MAX_PCT;
   if (wh + bk >= 1) {
-    if (isColorMix) {
-      const v = roundToPrecision(wh / (wh + bk), HEX);
+    const ratio = wh / (wh + bk);
+    if (isColorMix || isRelativeColor) {
+      const v = roundToPrecision(ratio, HEX);
       return ['srgb', v, v, v, serializeAlpha(alpha as number)];
     }
-    const v = roundRgbChannel((wh / (wh + bk)) * MAX_RGB);
+    const v = roundRgbChannel(ratio * MAX_RGB);
     return ['rgb', v, v, v, serializeAlpha(alpha as number)];
   }
   const scale = 1 - wh - bk;
@@ -311,16 +303,16 @@ export const serializeColorValue = (
   }
   const { colorNotation, channels, alpha, syntaxFlags } = parsedValue;
   const [c1, c2, c3] = channels;
-  const preserveNone =
-    format === VAL_MIX ||
-    syntaxFlags.has(SyntaxFlag.ColorMix) ||
-    syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
-    syntaxFlags.has(SyntaxFlag.HasNoneKeywords) ||
-    hasMissingRelativeComponent(parsedValue);
-  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
-  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const alphaValue = serializeAlpha(alpha);
   const alphaValueIsNaN = Number.isNaN(alphaValue);
+  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
+  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
+  const preserveNone =
+    format === VAL_MIX ||
+    alphaValueIsNaN ||
+    syntaxFlags.has(SyntaxFlag.ColorMix) ||
+    syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
+    hasMissingComponent(parsedValue);
   switch (colorNotation) {
     case 'hsl': {
       return serializeHsl(parsedValue, opt);
@@ -329,15 +321,6 @@ export const serializeColorValue = (
       return serializeHwb(parsedValue, opt);
     }
     case 'rgb': {
-      if (isRelativeColor) {
-        return [
-          'srgb',
-          Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
-          Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
-          Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
-          alphaValueIsNaN ? NONE : alphaValue
-        ];
-      }
       if (
         preserveNone ||
         isRelativeAlpha ||

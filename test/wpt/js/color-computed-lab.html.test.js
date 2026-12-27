@@ -53,19 +53,19 @@ describe('WPT: color-computed-lab.html', () => {
   it.skip("[test_computed_value] lab(calc(-50 * 3) calc(0.5 + 1) calc(-1.5) / calc(-0.5 * 2))", () => {
     assert.strictEqual(resolve("lab(calc(-50 * 3) calc(0.5 + 1) calc(-1.5) / calc(-0.5 * 2))"), "lab(0 1.5 -1.5 / 0)");
   });
-  it.skip("[test_computed_value] lab(none none none / none)", () => {
+  it("[test_computed_value] lab(none none none / none)", () => {
     assert.strictEqual(resolve("lab(none none none / none)"), "lab(none none none / none)");
   });
-  it.skip("[test_computed_value] lab(none none none)", () => {
+  it("[test_computed_value] lab(none none none)", () => {
     assert.strictEqual(resolve("lab(none none none)"), "lab(none none none)");
   });
-  it.skip("[test_computed_value] lab(20 none none / none)", () => {
+  it("[test_computed_value] lab(20 none none / none)", () => {
     assert.strictEqual(resolve("lab(20 none none / none)"), "lab(20 none none / none)");
   });
-  it.skip("[test_computed_value] lab(none none none / 0.5)", () => {
+  it("[test_computed_value] lab(none none none / 0.5)", () => {
     assert.strictEqual(resolve("lab(none none none / 0.5)"), "lab(none none none / 0.5)");
   });
-  it.skip("[test_computed_value] lab(0 0 0 / none)", () => {
+  it("[test_computed_value] lab(0 0 0 / none)", () => {
     assert.strictEqual(resolve("lab(0 0 0 / none)"), "lab(0 0 0 / none)");
   });
   it.skip("[test_computed_value] lab(calc(NaN) 0 0)", () => {
@@ -122,19 +122,19 @@ describe('WPT: color-computed-lab.html', () => {
   it.skip("[test_computed_value] oklab(calc(-0.5 * 3) calc(0.5 + 1) calc(-1.5) / calc(-0.5 * 2))", () => {
     assert.strictEqual(resolve("oklab(calc(-0.5 * 3) calc(0.5 + 1) calc(-1.5) / calc(-0.5 * 2))"), "oklab(0 1.5 -1.5 / 0)");
   });
-  it.skip("[test_computed_value] oklab(none none none / none)", () => {
+  it("[test_computed_value] oklab(none none none / none)", () => {
     assert.strictEqual(resolve("oklab(none none none / none)"), "oklab(none none none / none)");
   });
-  it.skip("[test_computed_value] oklab(none none none)", () => {
+  it("[test_computed_value] oklab(none none none)", () => {
     assert.strictEqual(resolve("oklab(none none none)"), "oklab(none none none)");
   });
-  it.skip("[test_computed_value] oklab(0.2 none none / none)", () => {
+  it("[test_computed_value] oklab(0.2 none none / none)", () => {
     assert.strictEqual(resolve("oklab(0.2 none none / none)"), "oklab(0.2 none none / none)");
   });
-  it.skip("[test_computed_value] oklab(none none none / 0.5)", () => {
+  it("[test_computed_value] oklab(none none none / 0.5)", () => {
     assert.strictEqual(resolve("oklab(none none none / 0.5)"), "oklab(none none none / 0.5)");
   });
-  it.skip("[test_computed_value] oklab(0 0 0 / none)", () => {
+  it("[test_computed_value] oklab(0 0 0 / none)", () => {
     assert.strictEqual(resolve("oklab(0 0 0 / none)"), "oklab(0 0 0 / none)");
   });
   it("[test_computed_value] lab(20% -50% 90%/0.5)", () => {
@@ -209,19 +209,19 @@ describe('WPT: color-computed-lab.html', () => {
   it.skip("[test_computed_value] lch(calc(-50 * 3) calc(0.5 + 1) calc(-20deg * 2) / calc(-0.5 * 2))", () => {
     assert.strictEqual(resolve("lch(calc(-50 * 3) calc(0.5 + 1) calc(-20deg * 2) / calc(-0.5 * 2))"), "lch(0 1.5 320 / 0)");
   });
-  it.skip("[test_computed_value] lch(none none none / none)", () => {
+  it("[test_computed_value] lch(none none none / none)", () => {
     assert.strictEqual(resolve("lch(none none none / none)"), "lch(none none none / none)");
   });
-  it.skip("[test_computed_value] lch(none none none)", () => {
+  it("[test_computed_value] lch(none none none)", () => {
     assert.strictEqual(resolve("lch(none none none)"), "lch(none none none)");
   });
-  it.skip("[test_computed_value] lch(20 none none / none)", () => {
+  it("[test_computed_value] lch(20 none none / none)", () => {
     assert.strictEqual(resolve("lch(20 none none / none)"), "lch(20 none none / none)");
   });
-  it.skip("[test_computed_value] lch(none none none / 0.5)", () => {
+  it("[test_computed_value] lch(none none none / 0.5)", () => {
     assert.strictEqual(resolve("lch(none none none / 0.5)"), "lch(none none none / 0.5)");
   });
-  it.skip("[test_computed_value] lch(0 0 0 / none)", () => {
+  it("[test_computed_value] lch(0 0 0 / none)", () => {
     assert.strictEqual(resolve("lch(0 0 0 / none)"), "lch(0 0 0 / none)");
   });
   it.skip("[test_computed_value] lch(calc(infinity) 0 0)", () => {
@@ -314,19 +314,19 @@ describe('WPT: color-computed-lab.html', () => {
   it.skip("[test_computed_value] oklch(calc(-0.5 * 3) calc(0.5 + 1) calc(-20deg * 2) / calc(-0.5 * 2))", () => {
     assert.strictEqual(resolve("oklch(calc(-0.5 * 3) calc(0.5 + 1) calc(-20deg * 2) / calc(-0.5 * 2))"), "oklch(0 1.5 320 / 0)");
   });
-  it.skip("[test_computed_value] oklch(none none none / none)", () => {
+  it("[test_computed_value] oklch(none none none / none)", () => {
     assert.strictEqual(resolve("oklch(none none none / none)"), "oklch(none none none / none)");
   });
-  it.skip("[test_computed_value] oklch(none none none)", () => {
+  it("[test_computed_value] oklch(none none none)", () => {
     assert.strictEqual(resolve("oklch(none none none)"), "oklch(none none none)");
   });
-  it.skip("[test_computed_value] oklch(0.2 none none / none)", () => {
+  it("[test_computed_value] oklch(0.2 none none / none)", () => {
     assert.strictEqual(resolve("oklch(0.2 none none / none)"), "oklch(0.2 none none / none)");
   });
-  it.skip("[test_computed_value] oklch(none none none / 0.5)", () => {
+  it("[test_computed_value] oklch(none none none / 0.5)", () => {
     assert.strictEqual(resolve("oklch(none none none / 0.5)"), "oklch(none none none / 0.5)");
   });
-  it.skip("[test_computed_value] oklch(0 0 0 / none)", () => {
+  it("[test_computed_value] oklch(0 0 0 / none)", () => {
     assert.strictEqual(resolve("oklch(0 0 0 / none)"), "oklch(0 0 0 / none)");
   });
   it("[test_computed_value] lch(20% 80% 10/0.5)", () => {
