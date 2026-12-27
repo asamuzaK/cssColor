@@ -598,6 +598,77 @@ describe('parse color generic', () => {
   });
 });
 
+describe('parse channel value', () => {
+  const func = util.parseChannelValue;
+
+  it('should return finite numbers as-is and fallback non-finite numbers to 0', () => {
+    assert.strictEqual(func(0), 0);
+    assert.strictEqual(func(120), 120);
+    assert.strictEqual(func(-12.5), -12.5);
+    assert.strictEqual(func(Number.NaN), 0);
+    assert.strictEqual(func(Number.POSITIVE_INFINITY), 0);
+    assert.strictEqual(func(Number.NEGATIVE_INFINITY), 0);
+  });
+
+  it('should return 0 for empty, whitespace-only, or none strings', () => {
+    assert.strictEqual(func(''), 0);
+    assert.strictEqual(func('   '), 0);
+    assert.strictEqual(func(NONE), 0);
+    assert.strictEqual(func('NONE'), 0);
+    assert.strictEqual(func(' none '), 0);
+  });
+
+  it('should parse percentage strings into numeric values and fallback invalid ones to 0', () => {
+    assert.strictEqual(func('0%'), 0);
+    assert.strictEqual(func('50%'), 50);
+    assert.strictEqual(func(' 33.3333% '), 33.3333);
+    assert.strictEqual(func('-20%'), -20);
+    assert.strictEqual(func('NaN%'), 0);
+    assert.strictEqual(func('abc%'), 0);
+  });
+
+  it('should parse numeric strings and fallback invalid ones to 0', () => {
+    assert.strictEqual(func('128'), 128);
+    assert.strictEqual(func(' 0.5 '), 0.5);
+    assert.strictEqual(func('NaN'), 0);
+    assert.strictEqual(func('Infinity'), 0);
+    assert.strictEqual(func('abc'), 0);
+  });
+});
+
+describe('normalize hex color channels', () => {
+  const func = util.normalizeHexColorChannels;
+
+  it('should keep numeric channels and preserve color space', () => {
+    const res = func(['srgb', 0.2, 0.4, 0.6, 0.8]);
+    assert.deepEqual(res, ['srgb', 0.2, 0.4, 0.6, 0.8]);
+  });
+
+  it('should normalize none and percentage strings into finite numbers', () => {
+    assert.deepEqual(func(['hsl', NONE, '0%', '100%', 1]), [
+      'hsl',
+      0,
+      0,
+      100,
+      1
+    ]);
+    assert.deepEqual(func(['hwb', '180', '50.1961%', NONE, 0.5]), [
+      'hwb',
+      180,
+      50.1961,
+      0,
+      0.5
+    ]);
+  });
+
+  it('should fallback non-finite numbers and invalid strings to 0', () => {
+    assert.deepEqual(
+      func(['hsl', Number.NaN, 'abc%', 'Infinity', Number.NEGATIVE_INFINITY]),
+      ['hsl', 0, 0, 0, 0]
+    );
+  });
+});
+
 describe('normalize color channels', () => {
   const func = util.normalizeColorChannels;
 

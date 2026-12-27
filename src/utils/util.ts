@@ -523,6 +523,47 @@ export const parseColorGeneric = (
 };
 
 /**
+ * Parses a single color channel value (`number`, `none`, or percentage string)
+ * into a finite number.
+ * @param value - The channel value to parse
+ * @returns The parsed finite numeric value, or 0 on fallback
+ */
+export const parseChannelValue = (value: number | string): number => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.toLowerCase() === NONE) {
+    return 0;
+  }
+  if (trimmed.endsWith('%')) {
+    const num = Number(trimmed.slice(0, -1));
+    return Number.isFinite(num) ? num : 0;
+  }
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : 0;
+};
+
+/**
+ * Normalizes color channels for hex / hexAlpha conversion,
+ * resolving `none` and percentage strings into finite numbers.
+ * @param channels - The specified color channels
+ * @returns The normalized numeric color channels
+ */
+export const normalizeHexColorChannels = (
+  channels: SpecifiedColorChannels
+): ComputedColorChannels => {
+  const [cs, c1, c2, c3, c4] = channels;
+  return [
+    cs,
+    parseChannelValue(c1),
+    parseChannelValue(c2),
+    parseChannelValue(c3),
+    parseChannelValue(c4)
+  ];
+};
+
+/**
  * Normalizes specified color channels `none` to 0.
  * @param channels - The specified color channels
  * @returns - The normalized color channels

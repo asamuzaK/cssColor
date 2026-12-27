@@ -21,7 +21,7 @@ import { resolveVar } from '../utils/css-calc-var';
 import { serializeColorValue } from '../utils/serialize';
 import {
   getMaxLength,
-  normalizeColorChannels,
+  normalizeHexColorChannels,
   resolveInvalidColorValue,
   splitValue
 } from '../utils/util';
@@ -333,7 +333,7 @@ export const resolveColor = (
   switch (format) {
     case 'hex':
     case 'hexAlpha': {
-      const channels = normalizeColorChannels(
+      const channels = normalizeHexColorChannels(
         serializedValue as SpecifiedColorChannels
       );
       const [cs, c1, c2, c3, alpha] = channels;
@@ -347,8 +347,9 @@ export const resolveColor = (
       } else if (cs === 'rgb') {
         finalRes = convertRgbToHex([c1, c2, c3, format === 'hex' ? 1 : alpha]);
       } else {
-        const xyz = (transformColorValueChannelsToXyz(channels) ??
-          transformColorFunctionChannelsToXyz(channels)) as TriColorChannels;
+        const xyz = transformColorValueChannelsToXyz(
+          channels
+        ) as TriColorChannels;
         const [r, g, b] = transformXyzToRgb(xyz, true);
         finalRes = convertRgbToHex([r, g, b, format === 'hex' ? 1 : alpha]);
       }

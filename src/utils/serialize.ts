@@ -206,10 +206,10 @@ export const serializeHwb = (
   const isColorMix =
     syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
     syntaxFlags.has(SyntaxFlag.ColorMix);
-  const h = c1;
   const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
   const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   // Missing components are resolved as 0.
+  const h = Number.isNaN(c1) ? 0 : c1;
   const wh = (Number.isNaN(c2) ? 0 : c2) / MAX_PCT;
   const bk = (Number.isNaN(c3) ? 0 : c3) / MAX_PCT;
   if (wh + bk >= 1) {
