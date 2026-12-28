@@ -2,7 +2,7 @@
  * CSS color-mix utilities for specifiedValue.
  */
 
-import { tokenize } from '@csstools/css-tokenizer';
+import { tokenize, TokenType } from '@csstools/css-tokenizer';
 import {
   ColorAndPct,
   ColorMixInnerColorItem,
@@ -21,19 +21,97 @@ import { roundToPrecision, splitValue } from '../utils/util';
 import {
   CS_POLAR,
   CS_RECT,
+  FN_CALC,
   HEX,
   MAX_PCT,
   SYN_FN_VAR,
   VAL_COMP,
   VAL_SPEC
 } from '../utils/constant';
+const { Dimension: DIM, Function: FUNC } = TokenType;
 const NAMESPACE = 'specified-color-mix';
+const RELATIVE_LENGTH_UNITS = new Set([
+  // Font-relative
+  'em',
+  'ex',
+  'cap',
+  'ch',
+  'ic',
+  'lh',
+  'rem',
+  'rex',
+  'rcap',
+  'rch',
+  'ric',
+  'rlh',
+  // Viewport-percentage
+  'vw',
+  'vh',
+  'vi',
+  'vb',
+  'vmin',
+  'vmax',
+  'svw',
+  'svh',
+  'svi',
+  'svb',
+  'svmin',
+  'svmax',
+  'lvw',
+  'lvh',
+  'lvi',
+  'lvb',
+  'lvmin',
+  'lvmax',
+  'dvw',
+  'dvh',
+  'dvi',
+  'dvb',
+  'dvmin',
+  'dvmax',
+  // Container query
+  'cqw',
+  'cqh',
+  'cqi',
+  'cqb',
+  'cqmin',
+  'cqmax'
+]);
+const UNRESOLVED_FUNC_NAMES = new Set(['var', 'env', 'attr', 'sign']);
 
 /* Regular expressions */
-const REG_CALC = /^calc\(/i;
+const REG_COLOR_FN_TOKEN =
+  /^(?:color|rgba?|hsla?|hwb|(?:ok)?lab|(?:ok)?lch)\(/i;
 const REG_CS_MIX = new RegExp(`^(?:${CS_POLAR}|${CS_RECT})$`, 'i');
+const REG_CS_POLAR = new RegExp(`^(?:${CS_POLAR})$`, 'i');
+const REG_FN_CALC = new RegExp(`^(?:${FN_CALC})\\(`, 'i');
 const REG_FN_MIX = /^color-mix\(/i;
 const REG_VAR = new RegExp(SYN_FN_VAR, 'i');
+
+/**
+ * Checks whether a CSS token list contains unresolved math functions or relative length units.
+ * @param tokens - Tokenized CSS expressions from `@csstools/css-tokenizer`.
+ * @returns `true` if any unresolved function or relative length unit is found, `false` otherwise.
+ */
+export const hasUnresolvedMath = (
+  tokens: ReturnType<typeof tokenize>
+): boolean => {
+  for (const token of tokens) {
+    const [type, raw, , , extra] = token;
+    if (type === FUNC) {
+      const fnName = raw.slice(0, -1).toLowerCase();
+      if (UNRESOLVED_FUNC_NAMES.has(fnName)) {
+        return true;
+      }
+    } else if (type === DIM) {
+      const unit = extra?.unit;
+      if (unit && RELATIVE_LENGTH_UNITS.has(unit.toLowerCase())) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
 
 /**
  * Parses a color space argument string.
@@ -45,10 +123,17 @@ export const parseColorSpace = (arg: string): ColorSpaceParseResult | null => {
   if (csTokens[0] !== 'in' || csTokens.length < 2) {
     return null;
   }
+  const colorSpace = csTokens[1] as string;
+  if (!REG_CS_MIX.test(colorSpace)) {
+    return null;
+  }
   const hueIndex = csTokens.indexOf('hue');
-  if (csTokens.length > 2 && hueIndex > -1) {
-    const colorSpace = csTokens[1] as string;
-    if (!REG_CS_MIX.test(colorSpace)) {
+  if (hueIndex > -1) {
+    if (
+      !REG_CS_POLAR.test(colorSpace) ||
+      hueIndex !== csTokens.length - 1 ||
+      csTokens.length < 4
+    ) {
       return null;
     }
     return {
@@ -56,8 +141,7 @@ export const parseColorSpace = (arg: string): ColorSpaceParseResult | null => {
       hueArc: csTokens.slice(2, hueIndex).join(' ')
     };
   }
-  const colorSpace = csTokens[1] as string;
-  if (!REG_CS_MIX.test(colorSpace)) {
+  if (csTokens.length !== 2) {
     return null;
   }
   return {
@@ -75,7 +159,7 @@ export const isPossiblyPercentage = (value: string): boolean => {
   if (!isString(value)) {
     return false;
   }
-  return value.endsWith('%') || REG_CALC.test(value) || REG_VAR.test(value);
+  return value.endsWith('%') || REG_FN_CALC.test(value) || REG_VAR.test(value);
 };
 
 /**
@@ -115,6 +199,13 @@ export const parseInnerContentColorItems = (
   let totalPercentage = 0;
   let pended = false;
   for (const item of items) {
+    const rawTokens = splitValue(item as string).filter(Boolean);
+    const colorFnCount = rawTokens.filter(t =>
+      REG_COLOR_FN_TOKEN.test(t)
+    ).length;
+    if (colorFnCount > 1) {
+      return null;
+    }
     const parsedItem = parseColorAndPct(item as string);
     const { color, pct } = parsedItem;
     if (!color) {
@@ -127,12 +218,14 @@ export const parseInnerContentColorItems = (
     if (REG_VAR.test(pct)) {
       pended = true;
       totalPercentage = Number.NaN;
-    } else if (REG_CALC.test(pct)) {
-      const pctTokens = tokenize({ css: pct });
+    } else if (REG_FN_CALC.test(pct)) {
+      const pctTokens = tokenize({
+        css: pct
+      });
       const resolvedPct = resolveCalcFromTokens(pctTokens, {
         format: VAL_SPEC
       });
-      if (resolvedPct === pct) {
+      if (resolvedPct === pct && !hasUnresolvedMath(pctTokens)) {
         const computedPct = resolveCalcFromTokens(pctTokens, {
           ...opt,
           format: VAL_COMP
@@ -146,7 +239,7 @@ export const parseInnerContentColorItems = (
       totalPercentage = Number.NaN;
     } else if (pct.endsWith('%')) {
       const value = parseFloat(pct);
-      if (value < 0) {
+      if (value < 0 || value > MAX_PCT) {
         return null;
       }
       if (!pended) {
@@ -253,12 +346,12 @@ export const normalizeColorItems = (
     if (pct === '') {
       if (totalPercentage > MAX_PCT) {
         item.pct = '0%';
-      } else if (totalPercentage > 0) {
+      } else if (Number.isFinite(totalPercentage)) {
         emptyPcts.push(i);
       }
     }
   }
-  if (emptyPcts.length) {
+  if (emptyPcts.length && emptyPcts.length < colorsLength) {
     const propotionalPct = roundToPrecision(
       (MAX_PCT - totalPercentage) / emptyPcts.length,
       HEX
@@ -268,6 +361,18 @@ export const normalizeColorItems = (
       item.pct = `${propotionalPct}%`;
     }
     totalPercentage += propotionalPct * emptyPcts.length;
+  }
+  const firstPct = (colors[0] as ColorAndPct).pct;
+  const hasUniformPct =
+    firstPct !== '' &&
+    firstPct.endsWith('%') &&
+    totalPercentage >= MAX_PCT &&
+    colors.every(item => item.pct === firstPct);
+  if (hasUniformPct) {
+    for (const item of colors) {
+      item.pct = '';
+    }
+    totalPercentage = MAX_PCT;
   }
   return {
     colors,
@@ -293,8 +398,13 @@ export const formatSpecifiedValue = (
   }
   const colorItems = items.join(', ');
   if (colorSpace) {
-    if (hueArc) {
-      return `color-mix(in ${colorSpace} ${hueArc} hue, ${colorItems})`;
+    const normalizedHueArc =
+      hueArc && hueArc.toLowerCase() !== 'shorter' ? hueArc : '';
+    if (normalizedHueArc) {
+      return `color-mix(in ${colorSpace} ${normalizedHueArc} hue, ${colorItems})`;
+    }
+    if (colorSpace === 'oklab') {
+      return `color-mix(${colorItems})`;
     }
     return `color-mix(in ${colorSpace}, ${colorItems})`;
   }

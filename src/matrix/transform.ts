@@ -15,10 +15,10 @@ import {
 
 /* Constants */
 import {
+  CHANNEL_LEN,
+  CHANNEL_LEN_W_ALPHA,
   DEG,
   DEG_HALF,
-  DOZ,
-  DUO,
   GAMMA,
   HALF,
   HEX,
@@ -34,10 +34,7 @@ import {
   NONE,
   POW_LINEAR,
   POW_CUBE,
-  POW_SQR,
-  QUAD,
-  SEXA,
-  TRIA
+  POW_SQR
 } from '../utils/constant';
 import {
   D50,
@@ -58,6 +55,8 @@ import {
   MATRIX_XYZ_TO_P3,
   MATRIX_XYZ_TO_REC2020
 } from './matrix';
+const DEG_12 = 12;
+const DEG_60 = 60;
 const PROPHOTO_GAMMA = 1.8;
 const PROPHOTO_LINEAR_THRESHOLD = 1 / 512;
 const PROPHOTO_ENCODED_THRESHOLD = 1 / 32;
@@ -87,8 +86,8 @@ export const validateColorComponents = (
   }
   const {
     alpha = false,
-    minLength = TRIA,
-    maxLength = QUAD,
+    minLength = CHANNEL_LEN,
+    maxLength = CHANNEL_LEN_W_ALPHA,
     minRange = 0,
     maxRange = 1,
     validateRange = true
@@ -115,15 +114,19 @@ export const validateColorComponents = (
     const v = arr[i] as number;
     if (!Number.isFinite(v)) {
       throw new TypeError(`${v} is not a number.`);
-    } else if (i < TRIA && validateRange && (v < minRange || v > maxRange)) {
+    } else if (
+      i < CHANNEL_LEN &&
+      validateRange &&
+      (v < minRange || v > maxRange)
+    ) {
       throw new RangeError(`${v} is not between ${minRange} and ${maxRange}.`);
-    } else if (i === TRIA && (v < 0 || v > 1)) {
+    } else if (i === CHANNEL_LEN && (v < 0 || v > 1)) {
       throw new RangeError(`${v} is not between 0 and 1.`);
     }
     result.push(v);
     i++;
   }
-  if (alpha && l === TRIA) {
+  if (alpha && l === CHANNEL_LEN) {
     result.push(1);
   }
   return result as ColorChannels | TriColorChannels;
@@ -143,18 +146,18 @@ export const normalizeColorComponents = (
 ): [ColorChannels, ColorChannels] => {
   if (!Array.isArray(colorA)) {
     throw new TypeError(`${colorA} is not an array.`);
-  } else if (colorA.length !== QUAD) {
+  } else if (colorA.length !== CHANNEL_LEN_W_ALPHA) {
     throw new Error(`Unexpected array length ${colorA.length}.`);
   }
   if (!Array.isArray(colorB)) {
     throw new TypeError(`${colorB} is not an array.`);
-  } else if (colorB.length !== QUAD) {
+  } else if (colorB.length !== CHANNEL_LEN_W_ALPHA) {
     throw new Error(`Unexpected array length ${colorB.length}.`);
   }
   const clonedColorA = [...colorA];
   const clonedColorB = [...colorB];
   let i = 0;
-  while (i < QUAD) {
+  while (i < CHANNEL_LEN_W_ALPHA) {
     if (clonedColorA[i] === NONE && clonedColorB[i] === NONE) {
       clonedColorA[i] = 0;
       clonedColorB[i] = 0;
@@ -171,14 +174,14 @@ export const normalizeColorComponents = (
   const validatedColorA = validateColorComponents(
     clonedColorA as ColorChannels,
     {
-      minLength: QUAD,
+      minLength: CHANNEL_LEN_W_ALPHA,
       validateRange: false
     }
   );
   const validatedColorB = validateColorComponents(
     clonedColorB as ColorChannels,
     {
-      minLength: QUAD,
+      minLength: CHANNEL_LEN_W_ALPHA,
       validateRange: false
     }
   );
@@ -199,12 +202,12 @@ export const transformMatrix = (
 ): TriColorChannels => {
   if (!Array.isArray(mtx)) {
     throw new TypeError(`${mtx} is not an array.`);
-  } else if (mtx.length !== TRIA) {
+  } else if (mtx.length !== CHANNEL_LEN) {
     throw new Error(`Unexpected array length ${mtx.length}.`);
   } else if (!skip) {
     for (let i of mtx) {
       i = validateColorComponents(i as TriColorChannels, {
-        maxLength: TRIA,
+        maxLength: CHANNEL_LEN,
         validateRange: false
       }) as TriColorChannels;
     }
@@ -215,7 +218,7 @@ export const transformMatrix = (
     [v1, v2, v3] = vct;
   } else {
     [v1, v2, v3] = validateColorComponents(vct, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     });
   }
@@ -310,7 +313,9 @@ export const transformSrgbToLinearRgb = (
 ): TriColorChannels => {
   const [r, g, b] = skip
     ? rgb
-    : (validateColorComponents(rgb, { maxLength: TRIA }) as TriColorChannels);
+    : (validateColorComponents(rgb, {
+        maxLength: CHANNEL_LEN
+      }) as TriColorChannels);
   return mapTriChannels([r, g, b], srgbEotfChannel);
 };
 
@@ -329,7 +334,7 @@ export const transformSrgbToXyz = (
     [r, g, b] = rgb;
   } else {
     [r, g, b] = validateColorComponents(rgb, {
-      maxLength: TRIA
+      maxLength: CHANNEL_LEN
     }) as TriColorChannels;
   }
   const lRgb = transformSrgbToLinearRgb([r, g, b], true);
@@ -363,7 +368,7 @@ export const transformRgbToLinearRgb = (
     [r, g, b] = rgb;
   } else {
     [r, g, b] = validateColorComponents(rgb, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       maxRange: MAX_RGB
     });
   }
@@ -388,7 +393,7 @@ export const transformRgbToXyz = (
     [r, g, b] = rgb;
   } else {
     [r, g, b] = validateColorComponents(rgb, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       maxRange: MAX_RGB
     }) as TriColorChannels;
   }
@@ -420,7 +425,9 @@ export const transformLinearRgbToSrgb = (
 ): TriColorChannels => {
   const [r, g, b] = skip
     ? rgb
-    : (validateColorComponents(rgb, { maxLength: TRIA }) as TriColorChannels);
+    : (validateColorComponents(rgb, {
+        maxLength: CHANNEL_LEN
+      }) as TriColorChannels);
   return mapTriChannels([r, g, b], srgbOetfChannel);
 };
 
@@ -441,7 +448,7 @@ export const transformLinearRgbToRgb = (
     [rr, gg, bb] = rgb;
   } else {
     [rr, gg, bb] = validateColorComponents(rgb, {
-      maxLength: TRIA
+      maxLength: CHANNEL_LEN
     });
   }
   let [r, g, b] = transformLinearRgbToSrgb([rr, gg, bb], true);
@@ -464,7 +471,7 @@ export const transformLinearP3ToP3 = (
   p3: TriColorChannels
 ): TriColorChannels => {
   const validated = validateColorComponents(p3, {
-    maxLength: TRIA
+    maxLength: CHANNEL_LEN
   }) as TriColorChannels;
   return mapTriChannels(validated, srgbOetfChannel);
 };
@@ -478,7 +485,7 @@ export const transformLinearProphotoToProphoto = (
   prophoto: TriColorChannels
 ): TriColorChannels => {
   const validated = validateColorComponents(prophoto, {
-    maxLength: TRIA
+    maxLength: CHANNEL_LEN
   }) as TriColorChannels;
   return mapTriChannels(validated, prophotoOetfChannel);
 };
@@ -492,7 +499,7 @@ export const transformLinearRec2020ToRec2020 = (
   rec2020: TriColorChannels
 ): TriColorChannels => {
   const validated = validateColorComponents(rec2020, {
-    maxLength: TRIA
+    maxLength: CHANNEL_LEN
   }) as TriColorChannels;
   return mapTriChannels(validated, rec2020OetfChannel);
 };
@@ -506,7 +513,7 @@ export const transformLinearA98ToA98 = (
   a98: TriColorChannels
 ): TriColorChannels => {
   const [r, g, b] = validateColorComponents(a98, {
-    maxLength: TRIA
+    maxLength: CHANNEL_LEN
   });
   return [
     Math.pow(r, 1 / GAMMA),
@@ -530,7 +537,7 @@ export const transformLabToXyzD50 = (
     [l, a, b] = lab;
   } else {
     [l, a, b] = validateColorComponents(lab, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -564,7 +571,7 @@ export const transformLchToXyzD50 = (
     [l, c, h] = lch;
   } else {
     [l, c, h] = validateColorComponents(lch, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -588,7 +595,7 @@ export const transformOklabToXyz = (
     [l, a, b] = lab;
   } else {
     [l, a, b] = validateColorComponents(lab, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -614,7 +621,7 @@ export const transformOklchToXyz = (
     [l, c, h] = lch;
   } else {
     [l, c, h] = validateColorComponents(lch, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -632,7 +639,7 @@ export const transformXyzToXyzD50 = (
   xyz: TriColorChannels
 ): TriColorChannels => {
   const [x, y, z] = validateColorComponents(xyz, {
-    maxLength: TRIA,
+    maxLength: CHANNEL_LEN,
     validateRange: false
   }) as TriColorChannels;
   return transformMatrix(MATRIX_D65_TO_D50, [x, y, z], true);
@@ -653,7 +660,7 @@ export const transformXyzToSrgb = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -683,7 +690,7 @@ export const transformXyzToRgb = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -730,14 +737,14 @@ export const transformXyzToHsl = (
           h = (g - b) / d;
           break;
         case g:
-          h = (b - r) / d + DUO;
+          h = (b - r) / d + 2;
           break;
         case b:
         default:
-          h = (r - g) / d + QUAD;
+          h = (r - g) / d + 4;
           break;
       }
-      h = (h * SEXA) % DEG;
+      h = (h * DEG_60) % DEG;
       if (h < 0) {
         h += DEG;
       }
@@ -783,7 +790,7 @@ export const transformXyzToOklab = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -791,7 +798,7 @@ export const transformXyzToOklab = (
   const xyzLms = lms.map((c: number) => Math.cbrt(c)) as TriColorChannels;
   let [l, a, b] = transformMatrix(MATRIX_LMS_TO_OKLAB, xyzLms, true);
   l = Math.min(Math.max(l, 0), 1);
-  const lPct = Math.round(parseFloat(l.toFixed(QUAD)) * MAX_PCT);
+  const lPct = Math.round(parseFloat(l.toFixed(4)) * MAX_PCT);
   if (lPct === 0 || lPct === MAX_PCT) {
     a = 0;
     b = 0;
@@ -811,13 +818,13 @@ export const transformXyzToOklch = (
 ): TriColorChannels => {
   const [l, a, b] = transformXyzToOklab(xyz, skip);
   let c, h;
-  const lPct = Math.round(parseFloat(l.toFixed(QUAD)) * MAX_PCT);
+  const lPct = Math.round(parseFloat(l.toFixed(4)) * MAX_PCT);
   if (lPct === 0 || lPct === MAX_PCT) {
     c = 0;
     h = 0;
   } else {
     c = Math.max(Math.sqrt(Math.pow(a, POW_SQR) + Math.pow(b, POW_SQR)), 0);
-    if (parseFloat(c.toFixed(QUAD)) === 0) {
+    if (parseFloat(c.toFixed(4)) === 0) {
       h = 0;
     } else {
       h = (Math.atan2(b, a) * DEG_HALF) / Math.PI;
@@ -844,7 +851,7 @@ export const transformXyzToDisplayP3 = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -871,7 +878,7 @@ export const transformXyzToLinearP3 = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -893,7 +900,7 @@ export const transformXyzToA98Rgb = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -920,7 +927,7 @@ export const transformXyzToRec2020 = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -947,7 +954,7 @@ export const transformXyzD50ToSrgb = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -970,7 +977,7 @@ export const transformXyzD50ToRgb = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -993,7 +1000,7 @@ export const transformXyzD50ToLab = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -1055,7 +1062,7 @@ export const transformXyzD50ToProphotoRgb = (
     [x, y, z] = xyz;
   } else {
     [x, y, z] = validateColorComponents(xyz, {
-      maxLength: TRIA,
+      maxLength: CHANNEL_LEN,
       validateRange: false
     }) as TriColorChannels;
   }
@@ -1202,19 +1209,16 @@ export const transformColorValueChannelsToXyz = (
       return xyz;
     }
     case 'hsl': {
-      const h = (v1 / DEG) * DOZ;
+      const h = (v1 / DEG) * DEG_12;
       const s = Math.min(Math.max(v2, 0), MAX_PCT);
       const l = Math.min(Math.max(v3, 0), MAX_PCT) / MAX_PCT;
       const sa = (s / MAX_PCT) * Math.min(l, 1 - l);
-      const rk = h % DOZ;
-      const gk = (8 + h) % DOZ;
-      const bk = (4 + h) % DOZ;
-      const r =
-        l - sa * Math.max(Math.min(rk - TRIA, TRIA ** POW_SQR - rk, 1), -1);
-      const g =
-        l - sa * Math.max(Math.min(gk - TRIA, TRIA ** POW_SQR - gk, 1), -1);
-      const b =
-        l - sa * Math.max(Math.min(bk - TRIA, TRIA ** POW_SQR - bk, 1), -1);
+      const rk = h % DEG_12;
+      const gk = (8 + h) % DEG_12;
+      const bk = (4 + h) % DEG_12;
+      const r = l - sa * Math.max(Math.min(rk - 3, 3 ** POW_SQR - rk, 1), -1);
+      const g = l - sa * Math.max(Math.min(gk - 3, 3 ** POW_SQR - gk, 1), -1);
+      const b = l - sa * Math.max(Math.min(bk - 3, 3 ** POW_SQR - bk, 1), -1);
       const xyz = transformSrgbToXyz([r, g, b]);
       if (d50) {
         return transformMatrix(MATRIX_D65_TO_D50, xyz, true);
@@ -1233,24 +1237,21 @@ export const transformColorValueChannelsToXyz = (
         return xyz;
       }
       const factor = 1 - wh - bk;
-      const h = (v1 / DEG) * DOZ;
-      const rk = h % DOZ;
-      const gk = (8 + h) % DOZ;
-      const bkHue = (4 + h) % DOZ;
+      const h = (v1 / DEG) * DEG_12;
+      const rk = h % DEG_12;
+      const gk = (8 + h) % DEG_12;
+      const bkHue = (4 + h) % DEG_12;
       const r =
-        (HALF -
-          HALF * Math.max(Math.min(rk - TRIA, TRIA ** POW_SQR - rk, 1), -1)) *
+        (HALF - HALF * Math.max(Math.min(rk - 3, 3 ** POW_SQR - rk, 1), -1)) *
           factor +
         wh;
       const g =
-        (HALF -
-          HALF * Math.max(Math.min(gk - TRIA, TRIA ** POW_SQR - gk, 1), -1)) *
+        (HALF - HALF * Math.max(Math.min(gk - 3, 3 ** POW_SQR - gk, 1), -1)) *
           factor +
         wh;
       const b =
         (HALF -
-          HALF *
-            Math.max(Math.min(bkHue - TRIA, TRIA ** POW_SQR - bkHue, 1), -1)) *
+          HALF * Math.max(Math.min(bkHue - 3, 3 ** POW_SQR - bkHue, 1), -1)) *
           factor +
         wh;
       const xyz = transformSrgbToXyz([r, g, b]);

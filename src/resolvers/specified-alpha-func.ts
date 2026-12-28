@@ -2,7 +2,7 @@
  * CSS alpha() color function utilities for specifiedValue.
  */
 
-import { tokenize } from '@csstools/css-tokenizer';
+import { CSSToken, TokenType, tokenize } from '@csstools/css-tokenizer';
 import { Options } from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
@@ -12,9 +12,29 @@ import { splitValue } from '../utils/util';
 /* Constants */
 import { NONE, VAL_SPEC } from '../utils/constant';
 const NAMESPACE = 'specified-alpha';
+const { Ident: IDENT } = TokenType;
 
 /* Regular expressions */
 const REG_FN_ALPHA = /^alpha\(/i;
+
+/**
+ * Checks whether the CSS tokens match alpha channels.
+ * @param tokens - The CSS tokens to check.
+ * @returns True if alpha channels are valid, otherwise false.
+ */
+export const checkAlphaTokens = (tokens: CSSToken[]): boolean => {
+  for (let i = 0; i < tokens.length; i++) {
+    const [type, value] = tokens[i] as [TokenType, string];
+    if (type === IDENT) {
+      if (value === NONE || value === 'alpha') {
+        continue;
+      } else {
+        return false;
+      }
+    }
+  }
+  return true;
+};
 
 /**
  * Parses a CSS alpha function.
@@ -39,7 +59,35 @@ export const parseAlphaFunc = (value: string): string[] | null => {
   if (fromKey.toLowerCase() !== 'from') {
     return null;
   }
-  return [fromColor, alphaPart];
+  const alphaParts = splitValue(alphaPart);
+  if (alphaParts.length !== 1) {
+    return null;
+  }
+  const [alphaValue] = alphaParts as [string];
+  const isAlpha = checkAlphaTokens(tokenize({ css: alphaValue }));
+  if (!isAlpha) {
+    return null;
+  }
+  return [fromColor, alphaValue];
+};
+
+/**
+ * Resolves a CSS alpha value.
+ * @param alpha - The alpha value string to resolve.
+ * @returns The resolved alpha value string.
+ */
+export const resolveAlphaValue = (alpha: string): string => {
+  const lowerAlpha = alpha.toLowerCase();
+  if (lowerAlpha === NONE || lowerAlpha === 'alpha') {
+    return lowerAlpha;
+  }
+  const alphaNum = Number(alpha.replace(/%$/, ''));
+  if (Number.isFinite(alphaNum)) {
+    return alpha.endsWith('%') ? `${alphaNum}%` : `${alphaNum}`;
+  }
+  return resolveCalcFromTokens(tokenize({ css: alpha }), {
+    format: VAL_SPEC
+  });
 };
 
 /**
@@ -89,12 +137,7 @@ export const resolveAlphaFunc = (
     setCache(cacheKey, '');
     return '';
   }
-  const resolvedAlpha =
-    alpha.toLowerCase() === NONE
-      ? NONE
-      : resolveCalcFromTokens(tokenize({ css: alpha }), {
-          format: VAL_SPEC
-        });
+  const resolvedAlpha = resolveAlphaValue(alpha);
   const res = `alpha(from ${resolvedColor} / ${resolvedAlpha})`;
   setCache(cacheKey, res);
   return res;

@@ -13,7 +13,7 @@ export default [
   prettierRecommended,
   regexp.configs['flat/recommended'],
   {
-    ignores: ['dist/']
+    ignores: ['dist/', 'test/wpt/js/']
   },
   {
     languageOptions: {

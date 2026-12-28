@@ -9,19 +9,18 @@ const _SIGN = 'abs|sign';
 const _STEP = 'mod|rem|round';
 const _TRIG = 'a?(?:cos|sin|tan)|atan2';
 const _MATH = `${_COMPARE}|${_EXPO}|${_SIGN}|${_STEP}|${_TRIG}`;
-const _CALC = `calc|${_MATH}`;
-const _VAR = `var|${_CALC}`;
 export const ANGLE = 'deg|g?rad|turn';
+export const FN_CALC = `calc|${_MATH}`;
 export const LENGTH =
   '[cm]m|[dls]?v(?:[bhiw]|max|min)|in|p[ctx]|q|r?(?:[cl]h|cap|e[mx]|ic)';
 export const NUM = `[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?`;
 export const NUM_POSITIVE = `\\+?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?`;
 export const NONE = 'none';
 export const PCT = `${NUM}%`;
-export const SYN_FN_CALC = `^(?:${_CALC})\\(|(?<=[*\\/\\s\\(])(?:${_CALC})\\(`;
+export const SYN_FN_CALC = `^(?:${FN_CALC})\\(|(?<=[*\\/\\s\\(])(?:${FN_CALC})\\(`;
 export const SYN_FN_MATH_START = `^(?:${_MATH})\\($`;
 export const SYN_FN_VAR = '^var\\(|(?<=[*\\/\\s\\(])var\\(';
-export const SYN_FN_VAR_START = `^(?:${_VAR})\\(`;
+export const SYN_FN_VAR_START = `^(?:var|${FN_CALC})\\(`;
 
 /* Colors */
 const _ALPHA = `(?:\\s*\\/\\s*(?:${NUM}|${PCT}|${NONE}))?`;
@@ -37,7 +36,8 @@ export const CS_HUE = `(?:${_CS_HUE})(?:\\s(?:${_CS_HUE_ARC})\\shue)?`;
 export const CS_LAB = '(?:ok)?lab';
 export const CS_LCH = '(?:ok)?lch';
 export const CS_SRGB = 'srgb(?:-linear)?';
-export const CS_RGB = `(?:a98|prophoto)-rgb|display-p3|rec2020|${CS_SRGB}`;
+export const CS_RGB =
+  '(?:a98|prophoto)-rgb|display-p3(?:-linear)?|rec2020|srgb(?:-linear)?';
 export const CS_XYZ = 'xyz(?:-d(?:50|65))?';
 export const CS_RECT = `${CS_LAB}|${CS_RGB}|${CS_XYZ}`;
 export const CS_POLAR = `hsl|hwb|${CS_LCH}`;
@@ -62,11 +62,12 @@ export const VAL_MIX = 'mixedValue';
 export const VAL_SPEC = 'specifiedValue';
 
 /* Numeric constants */
+export const CHANNEL_LEN = 3;
+export const CHANNEL_LEN_W_ALPHA = 4;
 export const DEC = 10;
 export const DEG = 360;
 export const DEG_HALF = 180;
 export const DOZ = 12;
-export const DUO = 2;
 export const EPSILON = 1e-12;
 export const GAMMA = 563 / 256;
 export const HALF = 0.5;
@@ -87,6 +88,3 @@ export const POW_CUBE = 3;
 export const POW_LINEAR = 2.4;
 export const POW_SQR = 2;
 export const PPTH = 0.001;
-export const QUAD = 4;
-export const SEXA = 60;
-export const TRIA = 3;

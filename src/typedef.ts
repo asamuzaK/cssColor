@@ -377,6 +377,8 @@ export interface RelativeColorComponents {
   colorSpace: ColorSpace;
   /** Origin color expression following the `from` keyword. */
   fromColor: string;
+  /** Whether an explicit `/ alpha` channel was specified. */
+  hasExplicitAlpha: boolean;
   /** Target channel expressions [c1, c2, c3, alpha], alpha defaults to `1`. */
   toChannels: NumStrColorChannels;
 }

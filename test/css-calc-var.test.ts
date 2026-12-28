@@ -1829,6 +1829,16 @@ describe('resolve calc from tokens', () => {
   it('should throw when tokens is not an array', () => {
     assert.throws(() => func(null as any), TypeError, 'null is not an array.');
   });
+
+  it('should handle calc(NaN)', () => {
+    const tokens = tokenize({ css: 'calc(NaN)' });
+    assert.strictEqual(
+      func(tokens, {
+        format: 'specifiedValue'
+      }),
+      'calc(NaN)'
+    );
+  });
 });
 
 describe('CSS calc()', () => {

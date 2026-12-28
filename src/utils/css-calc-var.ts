@@ -18,10 +18,8 @@ import {
   SYN_FN_MATH_START,
   SYN_FN_VAR,
   SYN_FN_VAR_START,
-  TRIA,
   VAL_SPEC
 } from '../utils/constant';
-
 const {
   CloseParen: PAREN_CLOSE,
   Comment: COMMENT,
@@ -555,7 +553,7 @@ export const sortCalcValues = (
   values: (number | string)[] = [],
   finalize: boolean = false
 ): string => {
-  if (values.length < TRIA) {
+  if (values.length < 3) {
     throw new Error(`Unexpected array length ${values.length}.`);
   }
   const start = values.shift();
@@ -807,7 +805,7 @@ export const resolveNode = (node: CalcASTNode[], isRoot: boolean): string => {
       args.push(currentArg);
     }
     const resolvedArgs = args.map(argNodes => {
-      if (argNodes.length >= TRIA) {
+      if (argNodes.length >= 3) {
         const temp = ['calc(', ...argNodes, ')'];
         const sorted = sortCalcValues(temp, true);
         const unwrapped = sorted.substring(5, sorted.length - 1);
@@ -825,7 +823,7 @@ export const resolveNode = (node: CalcASTNode[], isRoot: boolean): string => {
   }
   if (isRoot) {
     if (!hasComma) {
-      if (flatItems.length >= TRIA) {
+      if (flatItems.length >= 3) {
         return sortCalcValues(flatItems, true);
       }
       const first = flatItems[0] ?? '';
@@ -836,7 +834,7 @@ export const resolveNode = (node: CalcASTNode[], isRoot: boolean): string => {
     }
     return flatItems.join('').replace(/,\s*/g, ', ');
   }
-  if (flatItems.length >= TRIA && !hasComma) {
+  if (flatItems.length >= 3 && !hasComma) {
     let serialized = sortCalcValues(flatItems, false);
     if (REG_VAR_START.test(serialized)) {
       serialized = calc(serialized, { toCanonicalUnits: true });
@@ -1040,7 +1038,7 @@ export const evaluateMathFnExpr = (expr: string): string | null => {
   }
   const fnName = (match[1] as string).toLowerCase();
   const rawArgs = (match[2] as string).split(',').map(s => s.trim());
-  if (fnName === 'clamp' && rawArgs.length !== TRIA) {
+  if (fnName === 'clamp' && rawArgs.length !== 3) {
     return null;
   }
   const parsedArgs = rawArgs.map(arg => parseTerm(arg));

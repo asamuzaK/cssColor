@@ -42,3 +42,5 @@ stats.html
 
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+test/wpt/sync-report.json

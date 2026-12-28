@@ -43,9 +43,11 @@
     "glob": "^15.0.9",
     "globals": "^17.15.0",
     "knip": "^6.56.2",
+    "meriyah": "^7.4.7",
     "minimatch": "^11.0.19",
     "mitata": "^1.0.34",
     "neostandard": "^0.14.2",
+    "parse5": "^8.1.1",
     "prettier": "^3.10.3",
     "prettier-plugin-brace-style": "^0.10.4",
     "publint": "^0.3.25",
@@ -66,14 +68,14 @@
     "bench:color": "npx tsx --expose-gc ./benchmark/bench-color.ts",
     "build": "npm run clean && npm run test && npm run knip && vite build && npm run publint",
     "clean": "rimraf ./coverage ./dist",
-    "clone": "node ./scripts/clone-txt.js",
+    "clone": "node ./scripts/clone-txt.mjs",
     "knip": "knip",
     "lint": "eslint . --fix",
     "publint": "publint --strict",
-    "sync:wpt": "node ./scripts/sync-wpt.js",
     "test": "npm run lint && npm run test:types && npm run test:unit",
     "test:types": "tsc",
-    "test:unit": "vitest"
+    "test:unit": "vitest",
+    "wpt": "node ./scripts/sync-wpt.mjs && npm run lint"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"

@@ -4,7 +4,10 @@
 
 import { ColorData, color as colorParser } from '@csstools/css-color-parser';
 import {
+  ComponentValue,
   isCommentNode,
+  isFunctionNode,
+  isTokenNode,
   isWhitespaceNode,
   parseComponentValue,
   parseListOfComponentValues
@@ -24,6 +27,7 @@ import {
   DEC,
   DOZ,
   EPSILON,
+  FN_CALC,
   HEX,
   MAX_LENGTH,
   MAX_LENGTH_EXTEND,
@@ -50,6 +54,9 @@ const {
 /* Regular expressions */
 const REG_COMMA = /^,$/;
 const REG_DASHED_IDENT = /--[\w-]+/g;
+const REG_FN_CALC = new RegExp(`^(?:${FN_CALC})\\($`, 'i');
+const REG_FN_LEGACY_RGB = /^(?:hsla?|hwb|rgba?)\(/i;
+const REG_INFINITY = /\b[+-]?infinity\b/i;
 const REG_SLASH = /^\/$/;
 const REG_WHITESPACE = /^\s+$/;
 
@@ -412,11 +419,62 @@ export const parseHexAlpha = (value: string): number => {
 };
 
 /**
+ * Checks whether a component values contains division by zero inside calc().
+ * @param values - The array of component value.
+ * @returns `true` if a zero-divisor expression is found, otherwise `false`.
+ */
+export const hasZeroDivisionInCalc = (
+  values: Array<ComponentValue>
+): boolean => {
+  for (let i = 0; i < values.length; i++) {
+    const node = values[i];
+    if (isFunctionNode(node)) {
+      const [, innerName] = node.name;
+      if (REG_FN_CALC.test(innerName) && hasZeroDivisionInCalc(node.value)) {
+        return true;
+      }
+      continue;
+    }
+    if (
+      isTokenNode(node) &&
+      node.value[0] === TokenType.Delim &&
+      node.value[1] === '/'
+    ) {
+      let prev = values[i - 1];
+      let next = values[i + 1];
+      if (prev && isWhitespaceNode(prev)) {
+        prev = values[i - 2];
+      }
+      if (next && isWhitespaceNode(next)) {
+        next = values[i + 2];
+      }
+      if (
+        prev &&
+        next &&
+        isTokenNode(prev) &&
+        isTokenNode(next) &&
+        prev.value[0] === TokenType.Number &&
+        next.value[0] === TokenType.Number &&
+        Number(next.value[1]) === 0
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+/**
  * Parses a CSS color string generically into color data.
  * @param value - The CSS color value string
+ * @param [opt] - Configuration options
  * @returns The parsed color data object, or null if invalid
  */
-export const parseColorGeneric = (value: string): ColorData | null => {
+export const parseColorGeneric = (
+  value: string,
+  opt: Options = {}
+): ColorData | null => {
+  const { format } = opt;
   const tokens = tokenize({ css: value });
   let componentValue = parseComponentValue(tokens);
   if (!componentValue) {
@@ -432,11 +490,77 @@ export const parseColorGeneric = (value: string): ColorData | null => {
       return null;
     }
   }
+  // Abort and return early when calc() must be preserved, since subsequent
+  // colorParser() consumes calc(NaN) and calc(infinity).
+  if (format === VAL_SPEC && isFunctionNode(componentValue)) {
+    const [, funcName] = componentValue.name;
+    if (funcName && !REG_FN_LEGACY_RGB.test(funcName)) {
+      for (const node of componentValue.value) {
+        if (isFunctionNode(node)) {
+          if (hasZeroDivisionInCalc(node.value)) {
+            return null;
+          }
+          for (const innerNode of node.value) {
+            if (isTokenNode(innerNode)) {
+              const [type, value] = innerNode.value;
+              if (
+                type === 'ident-token' &&
+                (value === 'NaN' || REG_INFINITY.test(value))
+              ) {
+                return null;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
   const parsed = colorParser(componentValue);
   if (!parsed) {
     return null;
   }
   return parsed;
+};
+
+/**
+ * Parses a single color channel value (`number`, `none`, or percentage string)
+ * into a finite number.
+ * @param value - The channel value to parse
+ * @returns The parsed finite numeric value, or 0 on fallback
+ */
+export const parseChannelValue = (value: number | string): number => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.toLowerCase() === NONE) {
+    return 0;
+  }
+  if (trimmed.endsWith('%')) {
+    const num = Number(trimmed.slice(0, -1));
+    return Number.isFinite(num) ? num : 0;
+  }
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : 0;
+};
+
+/**
+ * Normalizes color channels for hex / hexAlpha conversion,
+ * resolving `none` and percentage strings into finite numbers.
+ * @param channels - The specified color channels
+ * @returns The normalized numeric color channels
+ */
+export const normalizeHexColorChannels = (
+  channels: SpecifiedColorChannels
+): ComputedColorChannels => {
+  const [cs, c1, c2, c3, c4] = channels;
+  return [
+    cs,
+    parseChannelValue(c1),
+    parseChannelValue(c2),
+    parseChannelValue(c3),
+    parseChannelValue(c4)
+  ];
 };
 
 /**
