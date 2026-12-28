@@ -6,10 +6,11 @@
 import { afterEach, assert, beforeEach, describe, it } from 'vitest';
 
 /* test */
+/* test */
 import { SyntaxFlag } from '@csstools/css-color-parser';
+import { tokenize } from '@csstools/css-tokenizer';
 import { lruCache } from '../src/utils/cache';
 import { NONE, VAL_COMP, VAL_MIX, VAL_SPEC } from '../src/utils/constant';
-import { parseColorGeneric } from '../src/utils/util';
 import * as serialize from '../src/utils/serialize';
 
 beforeEach(() => {
@@ -19,6 +20,9 @@ beforeEach(() => {
 afterEach(() => {
   lruCache.clear();
 });
+
+const parseColor = (css: string) =>
+  serialize.parseColorFromTokens(tokenize({ css }))!;
 
 describe('round RGB channel', () => {
   const func = serialize.roundRgbChannel;
@@ -110,28 +114,189 @@ describe('has missing component', () => {
   const func = serialize.hasMissingComponent;
 
   it('should return false when alpha and all channels are finite', () => {
-    const parsed = parseColorGeneric('rgb(255 0 0 / 0.5)');
+    const parsed = parseColor('rgb(255 0 0 / 0.5)');
     assert.isFalse(func(parsed));
   });
 
   it('should return true when alpha is NaN', () => {
-    const parsed = parseColorGeneric('rgb(255 0 0)');
+    const parsed = parseColor('rgb(255 0 0)');
     parsed.alpha = Number.NaN;
     assert.isTrue(func(parsed));
   });
 
   it('should return true when any channel is NaN', () => {
-    const parsedC1 = parseColorGeneric('hsl(120 100% 50%)');
+    const parsedC1 = parseColor('hsl(120 100% 50%)');
     parsedC1.channels = [Number.NaN, 100, 50];
     assert.isTrue(func(parsedC1));
 
-    const parsedC2 = parseColorGeneric('hsl(120 100% 50%)');
+    const parsedC2 = parseColor('hsl(120 100% 50%)');
     parsedC2.channels = [120, Number.NaN, 50];
     assert.isTrue(func(parsedC2));
 
-    const parsedC3 = parseColorGeneric('hwb(120 20% 30%)');
+    const parsedC3 = parseColor('hwb(120 20% 30%)');
     parsedC3.channels = [120, 20, Number.NaN];
     assert.isTrue(func(parsedC3));
+  });
+});
+
+describe('parse color from tokens', () => {
+  const func = serialize.parseColorFromTokens;
+  const parseCss = (css: string, opt?: Parameters<typeof func>[1]) =>
+    func(tokenize({ css }), opt);
+
+  it('should return null for empty or non-array tokens', () => {
+    assert.isNull(func([]));
+    assert.isNull(func(null as any));
+  });
+
+  it('should parse valid color tokens into color data', () => {
+    const res = parseCss('rgb(255, 0, 0)');
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'rgb');
+
+    const upperRes = parseCss('RGB(255, 0, 0)');
+    assert.isNotNull(upperRes);
+    assert.strictEqual(upperRes?.colorNotation, 'rgb');
+
+    const alphaRes = parseCss('rgba(255, 0, 0, 12.3456789%)');
+    assert.isNotNull(alphaRes);
+    assert.strictEqual(alphaRes?.colorNotation, 'rgb');
+    assert.strictEqual(alphaRes?.alpha, 0.123456789);
+  });
+
+  it('should parse color tokens preceded by comment tokens', () => {
+    const res = parseCss('/* comment */ rgb(255 0 0 / 0.5)');
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'rgb');
+    assert.strictEqual(res?.alpha, 0.5);
+  });
+
+  it('should parse color tokens including comment tokens', () => {
+    const res = parseCss('rgb(255 0 /* comment */ 0 / 0.5)');
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'rgb');
+    assert.strictEqual(res?.alpha, 0.5);
+  });
+
+  it('should parse color functions with none and color() notation', () => {
+    const oklabRes = parseCss('oklab(0.5 none 0.1)');
+    assert.isNotNull(oklabRes);
+    assert.strictEqual(oklabRes?.colorNotation, 'oklab');
+    assert.deepEqual(oklabRes?.channels, [0.5, NaN, 0.1]);
+    assert.strictEqual(
+      oklabRes?.syntaxFlags?.has(SyntaxFlag.HasNoneKeywords),
+      true
+    );
+
+    const colorRes = parseCss('color(srgb 0.5 0.1 0.1 / 0.3)');
+    assert.isNotNull(colorRes);
+    assert.strictEqual(colorRes?.colorNotation, 'srgb');
+    assert.deepEqual(colorRes?.channels, [0.5, 0.1, 0.1]);
+    assert.strictEqual(colorRes?.alpha, 0.3);
+  });
+
+  it('should return null for empty, invalid, or unparseable token streams', () => {
+    assert.isNull(parseCss(''));
+    assert.isNull(parseCss('   '));
+    assert.isNull(parseCss('invalid-color-value'));
+    assert.isNull(parseCss(')'));
+  });
+
+  it('should return null for VAL_SPEC when non-legacy function contains non-finite calc()', () => {
+    assert.isNull(parseCss('oklch(0.5 0.1 calc(NaN))', { format: VAL_SPEC }));
+    assert.isNull(
+      parseCss('oklch(0.5 0.1 calc(infinity))', { format: VAL_SPEC })
+    );
+    assert.isNull(
+      parseCss('color(srgb calc(-Infinity) 0 0)', { format: VAL_SPEC })
+    );
+    assert.isNull(parseCss('oklch(0.5 0.1 calc(0 / 0))', { format: VAL_SPEC }));
+  });
+
+  it('should not abort for VAL_SPEC on legacy functions', () => {
+    const res = parseCss('rgba(0, 0, 0, calc(NaN))', { format: VAL_SPEC });
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'rgb');
+    assert.deepEqual(res?.channels, [0, 0, 0]);
+    assert.strictEqual(res?.alpha, 0);
+  });
+
+  it('should not abort when format is not VAL_SPEC', () => {
+    const res = parseCss('oklch(0.5 0.1 calc(NaN))');
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'oklch');
+    assert.deepEqual(res?.channels, [0.5, 0.1, 0]);
+    assert.strictEqual(res?.alpha, 1);
+  });
+
+  it('should parse color-mix() in hsl/hwb channels including none hue', () => {
+    assert.deepEqual(
+      parseCss('color-mix(in hwb, oklch(1 0.399 336.3) 100%, rgb(0, 0, 0) 0%)'),
+      {
+        alpha: 1,
+        channels: [310.05096385, 35.85635794, -59.33058933],
+        colorNotation: 'hwb',
+        syntaxFlags: new Set(['color-mix'])
+      }
+    );
+    assert.deepEqual(
+      parseCss('color-mix(in hsl, hwb(none none none), hsl(none 0.2 0.4))'),
+      {
+        alpha: 1,
+        channels: [Number.NaN, 0.2, 0.4],
+        colorNotation: 'hsl',
+        syntaxFlags: new Set(['color-mix'])
+      }
+    );
+  });
+
+  it('should return null for VAL_SPEC when non-legacy function has calc() with NaN, Infinity, or zero division', () => {
+    assert.isNull(parseCss('oklch(0.5 0.1 calc(NaN))', { format: VAL_SPEC }));
+    assert.isNull(
+      parseCss('oklch(0.5 0.1 calc(infinity))', { format: VAL_SPEC })
+    );
+    assert.isNull(
+      parseCss('oklch(0.5 0.1 calc(-infinity))', { format: VAL_SPEC })
+    );
+    assert.isNull(
+      parseCss('color(srgb calc(-Infinity) 0 0)', { format: VAL_SPEC })
+    );
+    assert.isNull(parseCss('oklch(0.5 0.1 calc(0 / 0))', { format: VAL_SPEC }));
+    assert.isNull(parseCss('oklch(0.5 0.1 calc(1 / 0))', { format: VAL_SPEC }));
+  });
+
+  it('should not abort for VAL_SPEC on legacy functions with calc(NaN)', () => {
+    const res = parseCss('rgba(0, 0, 0, calc(NaN))', { format: VAL_SPEC });
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'rgb');
+    assert.deepEqual(res?.channels, [0, 0, 0]);
+    assert.strictEqual(res?.alpha, 0);
+  });
+
+  it('should not abort for VAL_SPEC when non-legacy function has finite calc() or non-calc nested function', () => {
+    const finiteRes = parseCss('oklch(0.5 0.1 calc(0.2 + 0.1))', {
+      format: VAL_SPEC
+    });
+    assert.isNotNull(finiteRes);
+    assert.strictEqual(finiteRes?.colorNotation, 'oklch');
+    assert.strictEqual(finiteRes?.channels[0], 0.5);
+    assert.strictEqual(finiteRes?.channels[1], 0.1);
+    assert.closeTo(finiteRes?.channels[2] as number, 0.3, 1e-12);
+    assert.strictEqual(finiteRes?.alpha, 1);
+
+    // Non-calc nested function with division by zero is not rejected by this guard.
+    const nestedFuncRes = parseCss('oklch(0.5 0.1 foo(1 / 0))', {
+      format: VAL_SPEC
+    });
+    assert.isNull(nestedFuncRes);
+  });
+
+  it('should not abort when format is not VAL_SPEC', () => {
+    const res = parseCss('oklch(0.5 0.1 calc(NaN))');
+    assert.isNotNull(res);
+    assert.strictEqual(res?.colorNotation, 'oklch');
+    assert.deepEqual(res?.channels, [0.5, 0.1, 0]);
+    assert.strictEqual(res?.alpha, 1);
   });
 });
 
@@ -164,39 +329,37 @@ describe('serialize HSL', () => {
   const func = serialize.serializeHsl;
 
   it('should serialize HSL color data to rgb channels', () => {
-    const parsedRed = parseColorGeneric('hsl(0 100% 50%)');
+    const parsedRed = parseColor('hsl(0 100% 50%)');
     assert.deepEqual(func(parsedRed), ['rgb', 255, 0, 0, 1]);
-    const parsedGreen = parseColorGeneric('hsl(120 100% 50% / 0.5)');
+    const parsedGreen = parseColor('hsl(120 100% 50% / 0.5)');
     assert.deepEqual(func(parsedGreen), ['rgb', 0, 255, 0, 0.5]);
-    const parsedBlue = parseColorGeneric('hsl(240 100% 50%)');
+    const parsedBlue = parseColor('hsl(240 100% 50%)');
     assert.deepEqual(func(parsedBlue), ['rgb', 0, 0, 255, 1]);
   });
 
   it('should serialize HSL color data to srgb channels', () => {
-    const parsedRed = parseColorGeneric('color-mix(in hsl, hsl(0 100% 50%))');
+    const parsedRed = parseColor('color-mix(in hsl, hsl(0 100% 50%))');
     assert.deepEqual(func(parsedRed), ['srgb', 1, 0, 0, 1]);
-    const parsedGreen = parseColorGeneric(
+    const parsedGreen = parseColor(
       'color-mix(in hsl, hsl(120 100% 50% / 0.5))'
     );
     assert.deepEqual(func(parsedGreen), ['srgb', 0, 1, 0, 0.5]);
-    const parsedBlue = parseColorGeneric(
-      'color-mix(in hsl, hsl(240 100% 50%))'
-    );
+    const parsedBlue = parseColor('color-mix(in hsl, hsl(240 100% 50%))');
     assert.deepEqual(func(parsedBlue), ['srgb', 0, 0, 1, 1]);
   });
 
   it('should clamp out-of-range saturation and lightness values', () => {
-    const parsed = parseColorGeneric('hsl(0 150% 120%)');
+    const parsed = parseColor('hsl(0 150% 120%)');
     assert.deepEqual(func(parsed), ['rgb', 255, 255, 255, 1]);
   });
 
   it('should preserve none keywords when HasNoneKeywords flag is set', () => {
-    const parsed = parseColorGeneric('hsl(none 100% 50% / none)');
+    const parsed = parseColor('hsl(none 100% 50% / none)');
     assert.deepEqual(func(parsed), ['hsl', NONE, '100%', '50%', NONE]);
   });
 
   it('should preserve channels and none keywords when format is VAL_MIX', () => {
-    const parsed = parseColorGeneric('hsl(120 100% 50%)');
+    const parsed = parseColor('hsl(120 100% 50%)');
     assert.deepEqual(func(parsed, { format: VAL_MIX }), [
       'hsl',
       120,
@@ -205,7 +368,7 @@ describe('serialize HSL', () => {
       1
     ]);
 
-    const parsedNone = parseColorGeneric('hsl(120 none 50%)');
+    const parsedNone = parseColor('hsl(120 none 50%)');
     assert.deepEqual(func(parsedNone, { format: VAL_MIX }), [
       'hsl',
       120,
@@ -216,9 +379,9 @@ describe('serialize HSL', () => {
   });
 
   it('should handle none preservation and rounding in serializeHsl when preserveNone is true', () => {
-    const parsedNoneC3 = parseColorGeneric('hsl(120 100% none)');
+    const parsedNoneC3 = parseColor('hsl(120 100% none)');
     assert.deepEqual(func(parsedNoneC3), ['hsl', 120, '100%', NONE, 1]);
-    const parsedNoneC3Mix = parseColorGeneric('hsl(120 100% none)');
+    const parsedNoneC3Mix = parseColor('hsl(120 100% none)');
     assert.deepEqual(func(parsedNoneC3Mix, { format: VAL_MIX }), [
       'hsl',
       120,
@@ -226,7 +389,7 @@ describe('serialize HSL', () => {
       NONE,
       1
     ]);
-    const parsedRoundedC3 = parseColorGeneric('hsl(none 100% 33.33333%)');
+    const parsedRoundedC3 = parseColor('hsl(none 100% 33.33333%)');
     assert.deepEqual(func(parsedRoundedC3), [
       'hsl',
       NONE,
@@ -234,7 +397,7 @@ describe('serialize HSL', () => {
       '33.3333%',
       1
     ]);
-    const parsedRoundedC3Mix = parseColorGeneric('hsl(120 100% 33.33333%)');
+    const parsedRoundedC3Mix = parseColor('hsl(120 100% 33.33333%)');
     assert.deepEqual(func(parsedRoundedC3Mix, { format: VAL_MIX }), [
       'hsl',
       120,
@@ -245,29 +408,29 @@ describe('serialize HSL', () => {
   });
 
   it('should not clamp out-of-gamut channels when RelativeColorSyntax is set', () => {
-    const parsedOutOfGamut = parseColorGeneric('hsl(120 150% 50%)');
+    const parsedOutOfGamut = parseColor('hsl(120 150% 50%)');
     parsedOutOfGamut.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
     const res = func(parsedOutOfGamut);
     assert.deepEqual(res, ['srgb', -0.25, 1.25, -0.25, 1]);
 
-    const parsedNegative = parseColorGeneric('hsl(0 -150% -20%)');
+    const parsedNegative = parseColor('hsl(0 -150% -20%)');
     parsedNegative.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
     const negRes = func(parsedNegative);
     assert.deepEqual(negRes, ['srgb', -0.2, -0.2, -0.2, 1]);
   });
 
   it('should clamp channels to [0, 1] in srgb when RelativeAlphaSyntax is set', () => {
-    const parsedOutOfGamut = parseColorGeneric('hsl(120 150% 50% / 0.5)');
+    const parsedOutOfGamut = parseColor('hsl(120 150% 50% / 0.5)');
     parsedOutOfGamut.syntaxFlags.add(SyntaxFlag.RelativeAlphaSyntax);
     assert.deepEqual(func(parsedOutOfGamut), ['srgb', 0, 1, 0, 0.5]);
 
-    const parsedNegative = parseColorGeneric('hsl(0 -150% -20%)');
+    const parsedNegative = parseColor('hsl(0 -150% -20%)');
     parsedNegative.syntaxFlags.add(SyntaxFlag.RelativeAlphaSyntax);
     assert.deepEqual(func(parsedNegative), ['srgb', 0, 0, 0, 1]);
   });
 
   it('should return unrounded rgb channels when caller is serializeHwb', () => {
-    const parsed = parseColorGeneric('hsl(40 50% 50% / 0.5)');
+    const parsed = parseColor('hsl(40 50% 50% / 0.5)');
     const res = func(parsed, { caller: 'serializeHwb' });
     assert.strictEqual(res[0], 'rgb');
     assert.strictEqual(res[4], 0.5);
@@ -279,47 +442,41 @@ describe('serialize HWB', () => {
   const func = serialize.serializeHwb;
 
   it('should serialize HWB color data to rgb channels', () => {
-    const parsedRed = parseColorGeneric('hwb(0 0% 0%)');
+    const parsedRed = parseColor('hwb(0 0% 0%)');
     assert.deepEqual(func(parsedRed), ['rgb', 255, 0, 0, 1]);
-    const parsedGreen = parseColorGeneric('hwb(120 0% 0% / 0.5)');
+    const parsedGreen = parseColor('hwb(120 0% 0% / 0.5)');
     assert.deepEqual(func(parsedGreen), ['rgb', 0, 255, 0, 0.5]);
-    const parsedTinted = parseColorGeneric('hwb(240 20% 20%)');
+    const parsedTinted = parseColor('hwb(240 20% 20%)');
     assert.deepEqual(func(parsedTinted), ['rgb', 51, 51, 204, 1]);
   });
 
   it('should serialize HWB color data to srgb channels', () => {
-    const parsedRed = parseColorGeneric('color-mix(in hwb, hwb(0 0% 0%))');
+    const parsedRed = parseColor('color-mix(in hwb, hwb(0 0% 0%))');
     assert.deepEqual(func(parsedRed), ['srgb', 1, 0, 0, 1]);
-    const parsedGreen = parseColorGeneric(
-      'color-mix(in hwb, hwb(120 0% 0% / 0.5))'
-    );
+    const parsedGreen = parseColor('color-mix(in hwb, hwb(120 0% 0% / 0.5))');
     assert.deepEqual(func(parsedGreen), ['srgb', 0, 1, 0, 0.5]);
-    const parsedTinted = parseColorGeneric(
-      'color-mix(in hwb, hwb(240 20% 20%))'
-    );
+    const parsedTinted = parseColor('color-mix(in hwb, hwb(240 20% 20%))');
     assert.deepEqual(func(parsedTinted), ['srgb', 0.2, 0.2, 0.8, 1]);
   });
 
   it('should handle achromatic colors when whiteness + blackness >= 100%', () => {
-    const parsedGray = parseColorGeneric('hwb(120 60% 60%)');
+    const parsedGray = parseColor('hwb(120 60% 60%)');
     assert.deepEqual(func(parsedGray), ['rgb', 128, 128, 128, 1]);
-    const parsedGrayMix = parseColorGeneric(
-      'color-mix(in hwb, hwb(120 60% 60%))'
-    );
+    const parsedGrayMix = parseColor('color-mix(in hwb, hwb(120 60% 60%))');
     assert.deepEqual(func(parsedGrayMix), ['srgb', 0.5, 0.5, 0.5, 1]);
-    const parsedWhite = parseColorGeneric('hwb(0 100% 0%)');
+    const parsedWhite = parseColor('hwb(0 100% 0%)');
     assert.deepEqual(func(parsedWhite), ['rgb', 255, 255, 255, 1]);
-    const parsedBlack = parseColorGeneric('hwb(0 0% 100%)');
+    const parsedBlack = parseColor('hwb(0 0% 100%)');
     assert.deepEqual(func(parsedBlack), ['rgb', 0, 0, 0, 1]);
   });
 
   it('should preserve none keywords when HasNoneKeywords flag is set', () => {
-    const parsed = parseColorGeneric('hwb(none 20% 30% / none)');
+    const parsed = parseColor('hwb(none 20% 30% / none)');
     assert.deepEqual(func(parsed), ['hwb', NONE, '20%', '30%', NONE]);
   });
 
   it('should preserve channels and none keywords when format is VAL_MIX', () => {
-    const parsed = parseColorGeneric('hwb(120 20% 30%)');
+    const parsed = parseColor('hwb(120 20% 30%)');
     assert.deepEqual(func(parsed, { format: VAL_MIX }), [
       'hwb',
       120,
@@ -327,7 +484,7 @@ describe('serialize HWB', () => {
       '30%',
       1
     ]);
-    const parsedNone = parseColorGeneric('hwb(120 none 30%)');
+    const parsedNone = parseColor('hwb(120 none 30%)');
     assert.deepEqual(func(parsedNone, { format: VAL_MIX }), [
       'hwb',
       120,
@@ -338,9 +495,9 @@ describe('serialize HWB', () => {
   });
 
   it('should handle none preservation and rounding in serializeHwb when preserveNone is true', () => {
-    const parsedNoneC3 = parseColorGeneric('hwb(120 20% none)');
+    const parsedNoneC3 = parseColor('hwb(120 20% none)');
     assert.deepEqual(func(parsedNoneC3), ['hwb', 120, '20%', NONE, 1]);
-    const parsedNoneC3Mix = parseColorGeneric('hwb(120 20% none)');
+    const parsedNoneC3Mix = parseColor('hwb(120 20% none)');
     assert.deepEqual(func(parsedNoneC3Mix, { format: VAL_MIX }), [
       'hwb',
       120,
@@ -348,7 +505,7 @@ describe('serialize HWB', () => {
       NONE,
       1
     ]);
-    const parsedRoundedC3 = parseColorGeneric('hwb(none 20% 33.33333%)');
+    const parsedRoundedC3 = parseColor('hwb(none 20% 33.33333%)');
     assert.deepEqual(func(parsedRoundedC3), [
       'hwb',
       NONE,
@@ -356,7 +513,7 @@ describe('serialize HWB', () => {
       '33.3333%',
       1
     ]);
-    const parsedRoundedC3Mix = parseColorGeneric('hwb(120 20% 33.33333%)');
+    const parsedRoundedC3Mix = parseColor('hwb(120 20% 33.33333%)');
     assert.deepEqual(func(parsedRoundedC3Mix, { format: VAL_MIX }), [
       'hwb',
       120,
@@ -367,16 +524,16 @@ describe('serialize HWB', () => {
   });
 
   it('should not clamp out-of-gamut channels when RelativeColorSyntax is set', () => {
-    const parsed = parseColorGeneric('hwb(120 20% 30%)');
+    const parsed = parseColor('hwb(120 20% 30%)');
     parsed.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
     assert.deepEqual(func(parsed), ['srgb', 0.2, 0.7, 0.2, 1]);
 
-    const parsedNegativeWh = parseColorGeneric('hwb(120 -20% -30%)');
+    const parsedNegativeWh = parseColor('hwb(120 -20% -30%)');
     parsedNegativeWh.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
     const negRes = func(parsedNegativeWh);
     assert.deepEqual(negRes, ['srgb', -0.2, 1.3, -0.2, 1]);
 
-    const parsedOverGamut = parseColorGeneric('hwb(120 120% -120%)');
+    const parsedOverGamut = parseColor('hwb(120 120% -120%)');
     parsedOverGamut.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
     const overRes = func(parsedOverGamut);
     assert.deepEqual(overRes, ['srgb', 1.2, 2.2, 1.2, 1]);
@@ -385,49 +542,49 @@ describe('serialize HWB', () => {
   });
 
   it('should clamp channels to [0, 1] in srgb when RelativeAlphaSyntax is set in serializeHwb', () => {
-    const parsedGreen = parseColorGeneric('hwb(120 0% 0% / 0.5)');
+    const parsedGreen = parseColor('hwb(120 0% 0% / 0.5)');
     parsedGreen.syntaxFlags.add(SyntaxFlag.RelativeAlphaSyntax);
     assert.deepEqual(func(parsedGreen), ['srgb', 0, 1, 0, 0.5]);
 
-    const parsedTinted = parseColorGeneric('hwb(120 20% 30% / 0.25)');
+    const parsedTinted = parseColor('hwb(120 20% 30% / 0.25)');
     parsedTinted.syntaxFlags.add(SyntaxFlag.RelativeAlphaSyntax);
     assert.deepEqual(func(parsedTinted), ['srgb', 0.2, 0.7, 0.2, 0.25]);
   });
 
   it('should preserve NaN hue (c1) as none in serializeHwb', () => {
-    const parsed = parseColorGeneric('hwb(0 0% 0%)');
+    const parsed = parseColor('hwb(0 0% 0%)');
     parsed.channels = [Number.NaN, 0, 0];
     assert.deepEqual(func(parsed), ['hwb', NONE, '0%', '0%', 1]);
   });
 
   it('should preserve NaN whiteness (c2) as none in serializeHwb', () => {
-    const parsed = parseColorGeneric('hwb(120 0% 0%)');
+    const parsed = parseColor('hwb(120 0% 0%)');
     parsed.channels = [120, Number.NaN, 0];
     assert.deepEqual(func(parsed), ['hwb', 120, NONE, '0%', 1]);
   });
 
   it('should preserve NaN blackness (c3) as none in serializeHwb', () => {
-    const parsed = parseColorGeneric('hwb(120 0% 0%)');
+    const parsed = parseColor('hwb(120 0% 0%)');
     parsed.channels = [120, 0, Number.NaN];
     assert.deepEqual(func(parsed), ['hwb', 120, '0%', NONE, 1]);
   });
 
   it('should preserve all NaN channels in serializeHwb', () => {
-    const parsed = parseColorGeneric('hwb(0 0% 0%)');
+    const parsed = parseColor('hwb(0 0% 0%)');
     parsed.channels = [Number.NaN, Number.NaN, Number.NaN];
     assert.deepEqual(func(parsed), ['hwb', NONE, NONE, NONE, 1]);
   });
 
   it('should serialize achromatic wh + bk >= 1 as srgb for color-mix and relative color', () => {
-    const parsedColorMix = parseColorGeneric('hwb(120 60% 60%)');
-    parsedColorMix.syntaxFlags.add(SyntaxFlag.ColorMix);
-    assert.deepEqual(func(parsedColorMix), ['srgb', 0.5, 0.5, 0.5, 1]);
+    const parseColorMix = parseColor('hwb(120 60% 60%)');
+    parseColorMix.syntaxFlags.add(SyntaxFlag.ColorMix);
+    assert.deepEqual(func(parseColorMix), ['srgb', 0.5, 0.5, 0.5, 1]);
 
-    const parsedRelative = parseColorGeneric('hwb(180 100% 25%)');
+    const parsedRelative = parseColor('hwb(180 100% 25%)');
     parsedRelative.syntaxFlags.add(SyntaxFlag.RelativeColorSyntax);
     assert.deepEqual(func(parsedRelative), ['srgb', 0.8, 0.8, 0.8, 1]);
 
-    const parsedRounded = parseColorGeneric('hwb(0 100% 200%)');
+    const parsedRounded = parseColor('hwb(0 100% 200%)');
     parsedRounded.syntaxFlags.add(SyntaxFlag.ColorMixVariadic);
     assert.deepEqual(func(parsedRounded), [
       'srgb',
@@ -436,6 +593,109 @@ describe('serialize HWB', () => {
       0.333333,
       1
     ]);
+  });
+});
+
+describe('serialize color from tokens', () => {
+  const func = serialize.serializeColorFromTokens;
+  const serializeCss = (css: string, opt?: Parameters<typeof func>[1]) =>
+    func(tokenize({ css }), opt);
+
+  it('should return null for empty, non-array, or invalid tokens', () => {
+    assert.isNull(func([]));
+    assert.isNull(func(null as any));
+    assert.isNull(serializeCss(''));
+    assert.isNull(serializeCss('invalid_color'));
+  });
+
+  it('should serialize rgb channels with default options and respect overrides', () => {
+    assert.deepEqual(serializeCss('rgb(255, 0, 0)'), ['rgb', 255, 0, 0, 1]);
+    assert.deepEqual(serializeCss('rgb(255, 0, 0)', { colorSpace: 'srgb' }), [
+      'srgb',
+      1,
+      0,
+      0,
+      1
+    ]);
+    assert.deepEqual(serializeCss('rgb(255 0 0)', { format: VAL_MIX }), [
+      'srgb',
+      1,
+      0,
+      0,
+      1
+    ]);
+    assert.deepEqual(serializeCss('rgb(none 0 128)'), [
+      'srgb',
+      NONE,
+      0,
+      0.501961,
+      1
+    ]);
+    assert.deepEqual(serializeCss('rgb(from rebeccapurple r g b)'), [
+      'srgb',
+      0.4,
+      0.2,
+      0.6,
+      1
+    ]);
+  });
+
+  it('should delegate hsl and hwb tokens to serializeHsl and serializeHwb', () => {
+    assert.deepEqual(serializeCss('hsl(0 100% 50%)'), ['rgb', 255, 0, 0, 1]);
+    assert.deepEqual(serializeCss('hsl(0 100% 50%)', { format: VAL_MIX }), [
+      'hsl',
+      0,
+      '100%',
+      '50%',
+      1
+    ]);
+    assert.deepEqual(serializeCss('hwb(120 0% 0%)'), ['rgb', 0, 255, 0, 1]);
+    assert.deepEqual(serializeCss('hwb(120 0% 0%)', { format: VAL_MIX }), [
+      'hwb',
+      120,
+      '0%',
+      '0%',
+      1
+    ]);
+  });
+
+  it('should serialize other color spaces with rounding and none preservation', () => {
+    assert.deepEqual(serializeCss('color(display-p3 1 0 0 / 0.5)'), [
+      'display-p3',
+      1,
+      0,
+      0,
+      0.5
+    ]);
+    assert.deepEqual(serializeCss('oklch(0.6 0.15 180)'), [
+      'oklch',
+      0.6,
+      0.15,
+      180,
+      1
+    ]);
+    assert.deepEqual(serializeCss('oklch(none 0.1234567 180)'), [
+      'oklch',
+      NONE,
+      0.123457,
+      180,
+      1
+    ]);
+    assert.deepEqual(
+      serializeCss(
+        'color-mix(in hsl, color(display-p3 0 1 0) 100%, rgb(0, 0, 0) 0%)'
+      ),
+      ['srgb', -0.511605, 1.01827, -0.310675, 1]
+    );
+  });
+
+  it('should return null for VAL_SPEC when non-legacy calc() is non-finite', () => {
+    assert.isNull(
+      serializeCss('oklch(0.5 0.1 calc(NaN))', { format: VAL_SPEC })
+    );
+    assert.isNull(
+      serializeCss('oklch(0.5 0.1 calc(0 / 0))', { format: VAL_SPEC })
+    );
   });
 });
 
