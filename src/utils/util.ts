@@ -2,14 +2,12 @@
  * Utility functions.
  */
 
-import { ColorData, color as colorParser } from '@csstools/css-color-parser';
 import {
   ComponentValue,
   isCommentNode,
   isFunctionNode,
   isTokenNode,
   isWhitespaceNode,
-  parseComponentValue,
   parseListOfComponentValues
 } from '@csstools/css-parser-algorithms';
 import { TokenType, tokenize } from '@csstools/css-tokenizer';
@@ -55,8 +53,6 @@ const {
 const REG_COMMA = /^,$/;
 const REG_DASHED_IDENT = /--[\w-]+/g;
 const REG_FN_CALC = new RegExp(`^(?:${FN_CALC})\\($`, 'i');
-const REG_FN_LEGACY_RGB = /^(?:hsla?|hwb|rgba?)\(/i;
-const REG_INFINITY = /\b[+-]?infinity\b/i;
 const REG_SLASH = /^\/$/;
 const REG_WHITESPACE = /^\s+$/;
 
@@ -462,64 +458,6 @@ export const hasZeroDivisionInCalc = (
     }
   }
   return false;
-};
-
-/**
- * Parses a CSS color string generically into color data.
- * @param value - The CSS color value string
- * @param [opt] - Configuration options
- * @returns The parsed color data object, or null if invalid
- */
-export const parseColorGeneric = (
-  value: string,
-  opt: Options = {}
-): ColorData | null => {
-  const { format } = opt;
-  const tokens = tokenize({ css: value });
-  let componentValue = parseComponentValue(tokens);
-  if (!componentValue) {
-    const newTokens = [];
-    for (const token of tokens) {
-      const [type] = token;
-      if (type !== COMMENT) {
-        newTokens.push(token);
-      }
-    }
-    componentValue = parseComponentValue(newTokens);
-    if (!componentValue) {
-      return null;
-    }
-  }
-  // Abort and return early when calc() must be preserved, since subsequent
-  // colorParser() consumes calc(NaN) and calc(infinity).
-  if (format === VAL_SPEC && isFunctionNode(componentValue)) {
-    const [, funcName] = componentValue.name;
-    if (funcName && !REG_FN_LEGACY_RGB.test(funcName)) {
-      for (const node of componentValue.value) {
-        if (isFunctionNode(node)) {
-          if (hasZeroDivisionInCalc(node.value)) {
-            return null;
-          }
-          for (const innerNode of node.value) {
-            if (isTokenNode(innerNode)) {
-              const [type, value] = innerNode.value;
-              if (
-                type === 'ident-token' &&
-                (value === 'NaN' || REG_INFINITY.test(value))
-              ) {
-                return null;
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  const parsed = colorParser(componentValue);
-  if (!parsed) {
-    return null;
-  }
-  return parsed;
 };
 
 /**

@@ -2,12 +2,27 @@
  * CSS color serialization utilities.
  */
 
-import { ColorData, SyntaxFlag } from '@csstools/css-color-parser';
-import { ComponentValue } from '@csstools/css-parser-algorithms';
+import {
+  ColorData,
+  SyntaxFlag,
+  color as colorParser
+} from '@csstools/css-color-parser';
+import {
+  ComponentValue,
+  isFunctionNode,
+  isTokenNode,
+  parseComponentValue
+} from '@csstools/css-parser-algorithms';
+import {
+  CSSToken,
+  isTokenComment,
+  stringify as stringifyTokens,
+  tokenize
+} from '@csstools/css-tokenizer';
 import { convertHexToRgb } from '../converters/convert-hex';
 import { Options, SpecifiedColorChannels } from '../typedef';
 import { isString } from './common';
-import { parseColorGeneric, roundToPrecision } from './util';
+import { hasZeroDivisionInCalc, roundToPrecision } from './util';
 
 /* constants */
 import {
@@ -27,6 +42,8 @@ const DEG_12 = 12;
 
 /* Regular expressions */
 const REG_CURRENT = /^currentcolor$/i;
+const REG_FN_LEGACY_RGB = /^(?:hsla?|hwb|rgba?)\(/i;
+const REG_INFINITY = /\b[+-]?infinity\b/i;
 const REG_NAMED_COLOR = /^[a-z]+$/i;
 
 /**
@@ -83,6 +100,67 @@ export const computeHslUnitRgb = (
 export const hasMissingComponent = (value: ColorData): boolean => {
   const { alpha, channels } = value;
   return Number.isNaN(alpha) || channels.some(Number.isNaN);
+};
+
+/**
+ * Parses CSS color tokens into color data.
+ * @param tokens - Tokenized CSS color value
+ * @param [opt] - Configuration options
+ * @returns The parsed color data object, or null if invalid
+ */
+export const parseColorFromTokens = (
+  tokens: CSSToken[],
+  opt: Options = {}
+): ColorData | null => {
+  if (!Array.isArray(tokens) || tokens.length === 0) {
+    return null;
+  }
+  const { format } = opt;
+  let componentValue = parseComponentValue(tokens);
+  if (!componentValue) {
+    const newTokens: CSSToken[] = [];
+    for (const token of tokens) {
+      if (!isTokenComment(token)) {
+        newTokens.push(token);
+      }
+    }
+    componentValue = parseComponentValue(
+      tokenize({ css: stringifyTokens(newTokens).trim() })
+    );
+    if (!componentValue) {
+      return null;
+    }
+  }
+  // Abort and return early when calc() must be preserved, since subsequent
+  // colorParser() consumes calc(NaN) and calc(infinity).
+  if (format === VAL_SPEC && isFunctionNode(componentValue)) {
+    const [, funcName] = componentValue.name;
+    if (funcName && !REG_FN_LEGACY_RGB.test(funcName)) {
+      for (const node of componentValue.value) {
+        if (isFunctionNode(node)) {
+          if (hasZeroDivisionInCalc(node.value)) {
+            return null;
+          }
+          for (const innerNode of node.value) {
+            if (isTokenNode(innerNode)) {
+              const [type, value] = innerNode.value;
+              if (
+                type === 'ident-token' &&
+                (value === 'NaN' || REG_INFINITY.test(value))
+              ) {
+                return null;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  const parsed = colorParser(componentValue);
+  if (!parsed) {
+    return null;
+  }
+  return parsed;
 };
 
 /**
@@ -246,6 +324,86 @@ export const serializeHwb = (
 };
 
 /**
+ * Serializes tokenized CSS color data into its color channel representation.
+ * @param tokens - Tokenized CSS color value.
+ * @param opt - The resolution options.
+ * @returns The serialized color channels in array, or null if invalid.
+ */
+export const serializeColorFromTokens = (
+  tokens: CSSToken[],
+  opt: Options = {}
+): SpecifiedColorChannels | null => {
+  const parsedColor = parseColorFromTokens(tokens, opt);
+  if (!parsedColor) {
+    return null;
+  }
+  const { colorSpace, format } = opt;
+  const { colorNotation, channels, alpha, syntaxFlags } = parsedColor;
+  const [c1, c2, c3] = channels;
+  const alphaValue = serializeAlpha(alpha);
+  const alphaValueIsNaN = Number.isNaN(alphaValue);
+  const isColorMix =
+    syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
+    syntaxFlags.has(SyntaxFlag.ColorMix);
+  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
+  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
+  const preserveNone =
+    format === VAL_MIX ||
+    alphaValueIsNaN ||
+    isColorMix ||
+    hasMissingComponent(parsedColor);
+  switch (colorNotation) {
+    case 'hsl': {
+      return serializeHsl(parsedColor, opt);
+    }
+    case 'hwb': {
+      return serializeHwb(parsedColor, opt);
+    }
+    case 'rgb': {
+      if (
+        preserveNone ||
+        isRelativeAlpha ||
+        isRelativeColor ||
+        colorSpace === 'srgb'
+      ) {
+        return [
+          'srgb',
+          Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
+          Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
+          Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
+          alphaValueIsNaN ? NONE : alphaValue
+        ];
+      }
+      return [
+        colorNotation,
+        Math.min(Math.max(roundToPrecision(c1 * MAX_RGB, OCT), 0), MAX_RGB),
+        Math.min(Math.max(roundToPrecision(c2 * MAX_RGB, OCT), 0), MAX_RGB),
+        Math.min(Math.max(roundToPrecision(c3 * MAX_RGB, OCT), 0), MAX_RGB),
+        alphaValue
+      ];
+    }
+    default: {
+      if (preserveNone) {
+        return [
+          colorNotation,
+          Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
+          Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
+          Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
+          alphaValueIsNaN ? NONE : alphaValue
+        ];
+      }
+      return [
+        colorNotation,
+        roundToPrecision(c1, HEX),
+        roundToPrecision(c2, HEX),
+        roundToPrecision(c3, HEX),
+        alphaValue
+      ];
+    }
+  }
+};
+
+/**
  * Serializes a CSS color value into its color channel representation.
  * @param value - The CSS color value string to parse.
  * @param opt - The resolution options.
@@ -297,69 +455,5 @@ export const serializeColorValue = (
     }
     return ['rgb', r, g, b, a];
   }
-  const parsedValue = parseColorGeneric(value, opt);
-  if (!parsedValue) {
-    return null;
-  }
-  const { colorNotation, channels, alpha, syntaxFlags } = parsedValue;
-  const [c1, c2, c3] = channels;
-  const alphaValue = serializeAlpha(alpha);
-  const alphaValueIsNaN = Number.isNaN(alphaValue);
-  const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
-  const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
-  const preserveNone =
-    format === VAL_MIX ||
-    alphaValueIsNaN ||
-    syntaxFlags.has(SyntaxFlag.ColorMix) ||
-    syntaxFlags.has(SyntaxFlag.ColorMixVariadic) ||
-    hasMissingComponent(parsedValue);
-  switch (colorNotation) {
-    case 'hsl': {
-      return serializeHsl(parsedValue, opt);
-    }
-    case 'hwb': {
-      return serializeHwb(parsedValue, opt);
-    }
-    case 'rgb': {
-      if (
-        preserveNone ||
-        isRelativeAlpha ||
-        isRelativeColor ||
-        colorSpace === 'srgb'
-      ) {
-        return [
-          'srgb',
-          Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
-          Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
-          Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
-          alphaValueIsNaN ? NONE : alphaValue
-        ];
-      }
-      return [
-        colorNotation,
-        Math.min(Math.max(roundToPrecision(c1 * MAX_RGB, OCT), 0), MAX_RGB),
-        Math.min(Math.max(roundToPrecision(c2 * MAX_RGB, OCT), 0), MAX_RGB),
-        Math.min(Math.max(roundToPrecision(c3 * MAX_RGB, OCT), 0), MAX_RGB),
-        alphaValue
-      ];
-    }
-    default: {
-      if (preserveNone) {
-        return [
-          colorNotation,
-          Number.isNaN(c1) ? NONE : roundToPrecision(c1, HEX),
-          Number.isNaN(c2) ? NONE : roundToPrecision(c2, HEX),
-          Number.isNaN(c3) ? NONE : roundToPrecision(c3, HEX),
-          alphaValueIsNaN ? NONE : alphaValue
-        ];
-      }
-      return [
-        colorNotation,
-        roundToPrecision(c1, HEX),
-        roundToPrecision(c2, HEX),
-        roundToPrecision(c3, HEX),
-        alphaValue
-      ];
-    }
-  }
+  return serializeColorFromTokens(tokenize({ css: value }), opt);
 };
