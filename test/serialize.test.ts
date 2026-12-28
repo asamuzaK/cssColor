@@ -110,32 +110,19 @@ describe('compute HSL unit RGB', () => {
   });
 });
 
-describe('has missing component', () => {
-  const func = serialize.hasMissingComponent;
+describe('has NaN in color channels', () => {
+  const func = serialize.hasNaNInColorChannels;
 
-  it('should return false when alpha and all channels are finite', () => {
-    const parsed = parseColor('rgb(255 0 0 / 0.5)');
-    assert.isFalse(func(parsed));
-  });
-
-  it('should return true when alpha is NaN', () => {
-    const parsed = parseColor('rgb(255 0 0)');
-    parsed.alpha = Number.NaN;
-    assert.isTrue(func(parsed));
+  it('should return false when all channels are finite numbers', () => {
+    assert.isFalse(func([0, 100, 50]));
+    assert.isFalse(func([255, 0, 128]));
   });
 
   it('should return true when any channel is NaN', () => {
-    const parsedC1 = parseColor('hsl(120 100% 50%)');
-    parsedC1.channels = [Number.NaN, 100, 50];
-    assert.isTrue(func(parsedC1));
-
-    const parsedC2 = parseColor('hsl(120 100% 50%)');
-    parsedC2.channels = [120, Number.NaN, 50];
-    assert.isTrue(func(parsedC2));
-
-    const parsedC3 = parseColor('hwb(120 20% 30%)');
-    parsedC3.channels = [120, 20, Number.NaN];
-    assert.isTrue(func(parsedC3));
+    assert.isTrue(func([Number.NaN, 100, 50]));
+    assert.isTrue(func([120, Number.NaN, 50]));
+    assert.isTrue(func([120, 20, Number.NaN]));
+    assert.isTrue(func([Number.NaN, Number.NaN, Number.NaN]));
   });
 });
 
