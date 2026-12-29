@@ -20,7 +20,7 @@ import {
   tokenize
 } from '@csstools/css-tokenizer';
 import { convertHexToRgb } from '../converters/convert-hex';
-import { Options, SpecifiedColorChannels } from '../typedef';
+import { Options, SpecifiedColorChannels, TriColorChannels } from '../typedef';
 import { isString } from './common';
 import { hasZeroDivisionInCalc, roundToPrecision } from './util';
 
@@ -93,14 +93,12 @@ export const computeHslUnitRgb = (
 };
 
 /**
- * Checks if a color has missing components with `none` keywords.
- * @param value - The color data to check.
- * @returns True if the relative color has a missing component.
+ * Checks if color channels contain `NaN`.
+ * @param channels - The color channels to check.
+ * @returns `true` if any channel is `NaN`, otherwise `false`.
  */
-export const hasMissingComponent = (value: ColorData): boolean => {
-  const { alpha, channels } = value;
-  return Number.isNaN(alpha) || channels.some(Number.isNaN);
-};
+export const hasNaNInColorChannels = (channels: TriColorChannels): boolean =>
+  channels.some(Number.isNaN);
 
 /**
  * Parses CSS color tokens into color data.
@@ -200,7 +198,9 @@ export const serializeHsl = (
   const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
   const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const preserveNone =
-    format === VAL_MIX || alphaValueIsNaN || hasMissingComponent(value);
+    format === VAL_MIX ||
+    alphaValueIsNaN ||
+    hasNaNInColorChannels(channels as TriColorChannels);
   if (preserveNone) {
     return [
       colorNotation,
@@ -268,7 +268,9 @@ export const serializeHwb = (
   const isRelativeAlpha = syntaxFlags.has(SyntaxFlag.RelativeAlphaSyntax);
   const isRelativeColor = syntaxFlags.has(SyntaxFlag.RelativeColorSyntax);
   const preserveNone =
-    format === VAL_MIX || alphaValueIsNaN || hasMissingComponent(value);
+    format === VAL_MIX ||
+    alphaValueIsNaN ||
+    hasNaNInColorChannels(channels as TriColorChannels);
   if (preserveNone) {
     return [
       colorNotation,
@@ -351,7 +353,7 @@ export const serializeColorFromTokens = (
     format === VAL_MIX ||
     alphaValueIsNaN ||
     isColorMix ||
-    hasMissingComponent(parsedColor);
+    hasNaNInColorChannels(channels as TriColorChannels);
   switch (colorNotation) {
     case 'hsl': {
       return serializeHsl(parsedColor, opt);
