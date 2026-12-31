@@ -4,6 +4,7 @@
 
 import { LRUCache } from 'lru-cache';
 import { Options } from '../typedef';
+import { isString } from './common';
 
 /* Constants */
 const CACHE_SIZE = 4096;
@@ -76,9 +77,11 @@ export const getCache = <T = unknown>(key: string): CacheItem<T> | false => {
 /**
  * Helper function to stringify an object with its keys sorted alphabetically.
  * @param obj - The object to stringify.
- * @returns A formatted string representation of the object's sorted keys and values.
+ * @returns A formatted string representation of the object's sorted keys and values, or null if object contains function.
  */
-const stringifySorted = (obj: Record<string, unknown>): string => {
+export const stringifySorted = (
+  obj: Record<string, unknown>
+): string | null => {
   const keys = Object.keys(obj);
   if (keys.length === 0) {
     return '';
@@ -86,7 +89,11 @@ const stringifySorted = (obj: Record<string, unknown>): string => {
   keys.sort();
   let result = '';
   for (const key of keys) {
-    result += `${key}:${JSON.stringify(obj[key])};`;
+    const value = obj[key];
+    if (typeof value === 'function') {
+      return null;
+    }
+    result += `${key}:${JSON.stringify(value)};`;
   }
   return result;
 };
@@ -121,11 +128,21 @@ export const createCacheKey = (
       opts.push(`${key}_${val}`);
     }
   }
-  const customPropStr = opt.customProperty
-    ? stringifySorted(opt.customProperty as Record<string, unknown>)
-    : '';
-  const dimStr = opt.dimension
-    ? stringifySorted(opt.dimension as Record<string, unknown>)
-    : '';
+  let customPropStr: string | null = '';
+  if (opt.customProperty) {
+    customPropStr = stringifySorted(
+      opt.customProperty as Record<string, unknown>
+    );
+    if (!isString(customPropStr)) {
+      return '';
+    }
+  }
+  let dimStr: string | null = '';
+  if (opt.dimension) {
+    dimStr = stringifySorted(opt.dimension as Record<string, unknown>);
+    if (!isString(dimStr)) {
+      return '';
+    }
+  }
   return `${baseKey}:${opts.sort().join('|')}:${customPropStr}:${dimStr}`;
 };
