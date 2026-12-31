@@ -138,40 +138,6 @@ describe('get cache', () => {
   });
 });
 
-describe('stringify sorted', () => {
-  const func = (cache as any).stringifySorted as (
-    obj: Record<string, unknown>
-  ) => string | null;
-
-  it('should return empty string for empty object', () => {
-    assert.strictEqual(func({}), '', 'should return empty string');
-  });
-
-  it('should sort keys alphabetically and JSON-stringify values', () => {
-    const res = func({
-      z: 1,
-      a: 'test',
-      m: true,
-      n: null,
-      arr: [1, 'two'],
-      nested: { b: 2, a: 1 }
-    });
-    assert.strictEqual(
-      res,
-      'a:"test";arr:[1,"two"];m:true;n:null;nested:{"b":2,"a":1};z:1;',
-      'should format sorted keys and values'
-    );
-  });
-
-  it('should return null if any property is a function', () => {
-    const res = func({
-      a: 'ok',
-      fn: () => 'noop'
-    });
-    assert.strictEqual(res, null, 'should return null when function exists');
-  });
-});
-
 describe('create cache key', () => {
   const func = cache.createCacheKey;
 

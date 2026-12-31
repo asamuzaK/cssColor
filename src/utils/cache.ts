@@ -79,9 +79,7 @@ export const getCache = <T = unknown>(key: string): CacheItem<T> | false => {
  * @param obj - The object to stringify.
  * @returns A formatted string representation of the object's sorted keys and values, or null if object contains function.
  */
-export const stringifySorted = (
-  obj: Record<string, unknown>
-): string | null => {
+const stringifySorted = (obj: Record<string, unknown>): string | null => {
   const keys = Object.keys(obj);
   if (keys.length === 0) {
     return '';
