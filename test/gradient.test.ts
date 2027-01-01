@@ -176,6 +176,22 @@ describe('resolve CSS gradient', () => {
     const res = func('linear-gradient(red)', { format: 'specifiedValue' });
     assert.strictEqual(res, '', 'result');
   });
+
+  it('should keep non-default radial position starting with center', () => {
+    const value = 'radial-gradient(at center 10px, red, blue)';
+    const res = func(value, {
+      format: 'specifiedValue'
+    });
+    assert.strictEqual(res, value, 'result');
+  });
+
+  it('should keep non-default conic position starting with center', () => {
+    const value = 'conic-gradient(at center top, red, blue)';
+    const res = func(value, {
+      format: 'specifiedValue'
+    });
+    assert.strictEqual(res, value, 'result');
+  });
 });
 
 describe('gradient color output', () => {

@@ -378,6 +378,78 @@ describe('validate radial gradient line', () => {
     );
   });
 
+  it('should keep "at center left"', () => {
+    const res = func('at center left');
+    assert.deepEqual(
+      res,
+      {
+        line: 'at center left',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should keep "at center 10px"', () => {
+    const res = func('at center 10px');
+    assert.deepEqual(
+      res,
+      {
+        line: 'at center 10px',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should normalize default "at center center"', () => {
+    const res = func('at center center');
+    assert.deepEqual(
+      res,
+      {
+        line: '',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should remove default "at center" before color space', () => {
+    const res = func('at center in hsl');
+    assert.deepEqual(
+      res,
+      {
+        line: 'in hsl',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should remove default "at center" before color space in any case', () => {
+    const res = func('AT Center IN hsl');
+    assert.deepEqual(
+      res,
+      {
+        line: 'IN hsl',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should keep "at center left in hsl"', () => {
+    const res = func('at center left in hsl');
+    assert.deepEqual(
+      res,
+      {
+        line: 'at center left in hsl',
+        valid: true
+      },
+      'result'
+    );
+  });
+
   it('should validate size keyword', () => {
     const res = func('ellipse closest-side');
     assert.deepEqual(
@@ -484,6 +556,90 @@ describe('validate conic gradient line', () => {
       res,
       {
         line: '',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should keep "at center left"', () => {
+    const res = func('at center left');
+    assert.deepEqual(
+      res,
+      {
+        line: 'at center left',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should keep "at center 10px"', () => {
+    const res = func('at center 10px');
+    assert.deepEqual(
+      res,
+      {
+        line: 'at center 10px',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should normalize default "at center center"', () => {
+    const res = func('at center center');
+    assert.deepEqual(
+      res,
+      {
+        line: '',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should remove default "at center" before color space', () => {
+    const res = func('at center in hsl');
+    assert.deepEqual(
+      res,
+      {
+        line: 'in hsl',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should remove default "at center" before color space in any case', () => {
+    const res = func('AT Center IN hsl');
+    assert.deepEqual(
+      res,
+      {
+        line: 'IN hsl',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should keep "at center left in hsl"', () => {
+    const res = func('at center left in hsl');
+    assert.deepEqual(
+      res,
+      {
+        line: 'at center left in hsl',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should keep "from 45deg at center top"', () => {
+    const res = func('from 45deg at center top');
+    assert.deepEqual(
+      res,
+      {
+        line: 'from 45deg at center top',
         valid: true
       },
       'result'

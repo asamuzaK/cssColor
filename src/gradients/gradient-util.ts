@@ -67,8 +67,9 @@ const FROM_ANGLE = `from\\s+${DIM_ANGLE}`;
 const AT_POSITION = `at\\s+(?:${POS_1}|${POS_2}|${POS_4})`;
 const TO_SIDE_CORNER = `to\\s+(?:(?:${L_R})(?:\\s(?:${T_B}))?|(?:${T_B})(?:\\s(?:${L_R}))?)`;
 const IN_COLOR_SPACE = `in\\s+(?:${CS_RECT}|${CS_HUE})`;
-const DEFAULT_RADIAL = [/ellipse/, /farthest-corner/, /at\s+center/];
-const DEFAULT_CONIC = [/at\s+center/];
+const DEFAULT_POSITION = /at\s+center(?:\s+center)?(?=$|\s+in\s)/i;
+const DEFAULT_RADIAL = [/ellipse/, /farthest-corner/, DEFAULT_POSITION];
+const DEFAULT_CONIC = [DEFAULT_POSITION];
 const COLOR_OPT = {
   format: VAL_SPEC,
   nullable: true
