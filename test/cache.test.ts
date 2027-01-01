@@ -226,4 +226,70 @@ describe('create cache key', () => {
       'should handle empty objects for options'
     );
   });
+
+  it('should return empty string if customProperty contains a function', () => {
+    const res = func(
+      { namespace: 'ns', name: 'foo', value: 'bar' },
+      {
+        customProperty: { a: 'ok', fn: () => {} } as any
+      }
+    );
+    assert.strictEqual(
+      res,
+      '',
+      'should return empty string when stringifySorted returns null'
+    );
+  });
+
+  it('should serialize customProperty with sorted keys regardless of input order', () => {
+    const res1 = func(
+      { namespace: 'ns', name: 'foo', value: 'bar' },
+      { customProperty: { b: 2, a: 1 } }
+    );
+    const res2 = func(
+      { namespace: 'ns', name: 'foo', value: 'bar' },
+      { customProperty: { a: 1, b: 2 } }
+    );
+    assert.strictEqual(res1, 'ns:foo:bar::a:1;b:2;:', 'should sort keys');
+    assert.strictEqual(
+      res1,
+      res2,
+      'should produce identical keys for same properties'
+    );
+  });
+
+  it('should return empty string if dimension contains a function', () => {
+    const res = func(
+      { namespace: 'ns', name: 'foo', value: 'bar' },
+      {
+        dimension: { width: 100, fn: () => {} } as any
+      }
+    );
+    assert.strictEqual(
+      res,
+      '',
+      'should return empty string when stringifySorted returns null'
+    );
+  });
+
+  it('should serialize dimension with sorted keys regardless of input order', () => {
+    const res1 = func(
+      { namespace: 'ns', name: 'foo', value: 'bar' },
+      { dimension: { width: 200, height: 100 } }
+    );
+    const res2 = func(
+      { namespace: 'ns', name: 'foo', value: 'bar' },
+      { dimension: { height: 100, width: 200 } }
+    );
+    assert.strictEqual(
+      res1,
+      'ns:foo:bar:::height:100;width:200;',
+      'should sort keys'
+    );
+    assert.strictEqual(
+      res1,
+      res2,
+      'should produce identical keys for same dimensions'
+    );
+  });
 });
