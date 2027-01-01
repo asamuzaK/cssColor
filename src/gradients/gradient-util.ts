@@ -27,7 +27,7 @@ import {
   VAL_SPEC
 } from '../utils/constant';
 const { Function: FUNC } = TokenType;
-const DIM_ANGLE = `${NUM}(?:${ANGLE})`;
+const DIM_ANGLE = `${NUM}(?:${ANGLE})|0`;
 const DIM_LEN = `${NUM}(?:${LENGTH})|0`;
 const DIM_LEN_PCT = `${DIM_LEN}|${PCT}`;
 const DIM_LEN_PCT_POSI = `${NUM_POSITIVE}(?:${LENGTH}|%)|0`;
@@ -63,7 +63,7 @@ const RAD_SIZE = [
   `(?:${DIM_LEN_PCT_POSI})\\s+(?:${DIM_LEN_PCT_POSI})`
 ].join('|');
 const RAD_SHAPE = 'circle|ellipse';
-const FROM_ANGLE = `from\\s+${DIM_ANGLE}`;
+const FROM_ANGLE = `from\\s+(?:${DIM_ANGLE})`;
 const AT_POSITION = `at\\s+(?:${POS_1}|${POS_2}|${POS_4})`;
 const TO_SIDE_CORNER = `to\\s+(?:(?:${L_R})(?:\\s(?:${T_B}))?|(?:${T_B})(?:\\s(?:${L_R}))?)`;
 const IN_COLOR_SPACE = `in\\s+(?:${CS_RECT}|${CS_HUE})`;
@@ -307,7 +307,7 @@ export const isValidPosition = (value: string, isConic: boolean): boolean => {
     const token = meaningfulTokens[0]!;
     const [type, val, , , detail] = token;
     if (type === TokenType.Number) {
-      return !isConic && Number(val) === 0;
+      return Number(val) === 0;
     }
     if (type === TokenType.Percentage) {
       return true;

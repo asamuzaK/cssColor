@@ -77,10 +77,12 @@ describe('is valid gradient position', () => {
     ['calc(1px/**/+/**/2px)', false, false],
     ['calc(1px + m\\69/**/n(2px, 3px))', false, false],
     ['calc(1px * 2px / 1px)', false, false],
-    ['0', true, false],
+    ['0', true, true],
+    ['1', true, false],
     ['10deg', true, true],
     ['50%', true, true],
     ['10px', true, false],
+    ['calc(0)', true, false],
     ['calc(10%)', true, false],
     ['red', false, false]
   ])('should validate %s with conic=%s', (value, isConic, expected) => {

@@ -192,6 +192,16 @@ describe('resolve CSS gradient', () => {
     });
     assert.strictEqual(res, value, 'result');
   });
+
+  it.each([
+    'conic-gradient(red 0 90deg, blue 0)',
+    'conic-gradient(red, 0, blue)',
+    'conic-gradient(from 0, red, blue)',
+    'linear-gradient(0, red, blue)',
+    'linear-gradient(in oklch 0, red, blue)'
+  ])('should preserve unitless zero in %s', value => {
+    assert.strictEqual(func(value, { format: 'specifiedValue' }), value);
+  });
 });
 
 describe('gradient color output', () => {
@@ -324,7 +334,13 @@ describe('gradient math positions', () => {
     'linear-gradient(calc(50%), #000, transparent)',
     'linear-gradient(#000, calc(50%), calc(60%), transparent)',
     'linear-gradient(#000, transparent, calc(50%))',
-    'conic-gradient(#000 0deg, transparent calc(100% - 24px))'
+    'conic-gradient(#000 0deg, transparent calc(100% - 24px))',
+    'conic-gradient(red 1, blue)',
+    'conic-gradient(from 1, red, blue)',
+    'linear-gradient(1, red, blue)',
+    'conic-gradient(0, red, blue)',
+    'linear-gradient(0, 0, red, blue)',
+    'conic-gradient(red calc(0), blue)'
   ])('should retain gradient validation for %s', value => {
     assert.strictEqual(grad.resolveGradient(value, options), '');
   });
