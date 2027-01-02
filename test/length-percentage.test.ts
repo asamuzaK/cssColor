@@ -188,6 +188,21 @@ describe('parse calculation value', () => {
     assert.strictEqual(state.tokens[state.index]![0], TokenType.EOF);
   });
 
+  it.each<[string, number | null]>([
+    ['calc(10deg + 100grad + 1rad + 0.25turn + 10%)', 1],
+    ['min(10%, 90DEG)', 1],
+    ['calc(10px + 5%)', null]
+  ])(
+    'should return the angle-percentage operand type for %s',
+    (value, type) => {
+      const state = {
+        ...createState(value),
+        unitPattern: /^(?:deg|g?rad|turn)$/i
+      };
+      assert.strictEqual(func(state), type);
+    }
+  );
+
   it.each([
     '',
     '1deg',
