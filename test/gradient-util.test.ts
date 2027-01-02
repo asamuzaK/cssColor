@@ -452,7 +452,7 @@ describe('validate radial gradient line', () => {
     assert.deepEqual(
       res,
       {
-        line: 'at center left',
+        line: 'at 0% 50%',
         valid: true
       },
       'result'
@@ -464,7 +464,7 @@ describe('validate radial gradient line', () => {
     assert.deepEqual(
       res,
       {
-        line: 'at center 10px',
+        line: 'at 50% 10px',
         valid: true
       },
       'result'
@@ -512,7 +512,7 @@ describe('validate radial gradient line', () => {
     assert.deepEqual(
       res,
       {
-        line: 'at center left in hsl',
+        line: 'at 0% 50% in hsl',
         valid: true
       },
       'result'
@@ -525,6 +525,30 @@ describe('validate radial gradient line', () => {
       res,
       {
         line: 'closest-side',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should wrap non-percentage right/bottom offsets in calc(100% - ...)', () => {
+    const res = func('at left 10px bottom 20px');
+    assert.deepEqual(
+      res,
+      {
+        line: 'at 10px calc(100% - 20px)',
+        valid: true
+      },
+      'result'
+    );
+  });
+
+  it('should omit default center position in computed radial gradient line', () => {
+    const res = func('at center', { format: 'computedValue' });
+    assert.deepEqual(
+      res,
+      {
+        line: '',
         valid: true
       },
       'result'
@@ -636,7 +660,7 @@ describe('validate conic gradient line', () => {
     assert.deepEqual(
       res,
       {
-        line: 'at center left',
+        line: 'at 0% 50%',
         valid: true
       },
       'result'
@@ -648,7 +672,7 @@ describe('validate conic gradient line', () => {
     assert.deepEqual(
       res,
       {
-        line: 'at center 10px',
+        line: 'at 50% 10px',
         valid: true
       },
       'result'
@@ -696,7 +720,7 @@ describe('validate conic gradient line', () => {
     assert.deepEqual(
       res,
       {
-        line: 'at center left in hsl',
+        line: 'at 0% 50% in hsl',
         valid: true
       },
       'result'
@@ -708,7 +732,7 @@ describe('validate conic gradient line', () => {
     assert.deepEqual(
       res,
       {
-        line: 'from 45deg at center top',
+        line: 'from 45deg at 50% 0%',
         valid: true
       },
       'result'
