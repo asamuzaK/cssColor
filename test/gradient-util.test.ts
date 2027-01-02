@@ -83,7 +83,12 @@ describe('is valid gradient position', () => {
     ['50%', true, true],
     ['10px', true, false],
     ['calc(0)', true, false],
-    ['calc(10%)', true, false],
+    ['calc(10%)', true, true],
+    ['calc(10% + 5deg)', true, true],
+    ['calc(1px)', true, false],
+    ['calc(1 + 2)', true, false],
+    ['calc(10deg * 5deg)', true, false],
+    ['calc(10deg+5%)', true, false],
     ['red', false, false]
   ])('should validate %s with conic=%s', (value, isConic, expected) => {
     assert.strictEqual(func(value, isConic), expected);

@@ -72,6 +72,7 @@ export type CalcASTNode = string | CalcASTNode[];
 export interface CalculationState {
   tokens: CSSToken[];
   index: number;
+  unitPattern?: RegExp;
 }
 
 /**

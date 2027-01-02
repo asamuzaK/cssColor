@@ -11,7 +11,10 @@ import {
 } from '../typedef';
 import { isString } from '../utils/common';
 import { cssCalc } from '../utils/css-calc-var';
-import { isLengthPercentageCalculation } from '../utils/length-percentage';
+import {
+  isAnglePercentageCalculation,
+  isLengthPercentageCalculation
+} from '../utils/length-percentage';
 import { parseComponents, splitValue } from '../utils/util';
 
 /* Constants */
@@ -321,10 +324,9 @@ export const isValidPosition = (value: string, isConic: boolean): boolean => {
     }
     return false;
   }
-  if (!isConic) {
-    return isLengthPercentageCalculation(trimmed);
-  }
-  return false;
+  return isConic
+    ? isAnglePercentageCalculation(trimmed)
+    : isLengthPercentageCalculation(trimmed);
 };
 
 /**
@@ -343,6 +345,11 @@ export const validateColorStopList = (
     return { colorStops: list, valid: false };
   }
   const isConic = IS_CONIC.test(type);
+  const isPositionCalculation = isConic
+    ? isAnglePercentageCalculation
+    : isLengthPercentageCalculation;
+  // The dimension option converts lengths to pixels, which conic stops lack
+  const calcOpt: UserOptions = isConic ? { ...opt, dimension: {} } : opt;
   const valueList: string[] = [];
   // State tracker: 'color' or 'hint'
   let prevType = '';
@@ -362,8 +369,8 @@ export const validateColorStopList = (
       }
       prevType = 'hint';
       // Resolve calc() expressions and clean up comments
-      const resolvedHint = isLengthPercentageCalculation(firstPart)
-        ? cssCalc(firstPart, opt)
+      const resolvedHint = isPositionCalculation(firstPart)
+        ? cssCalc(firstPart, calcOpt)
         : firstPart;
       valueList.push(resolvedHint);
       continue;
@@ -375,8 +382,8 @@ export const validateColorStopList = (
         return { colorStops: list, valid: false };
       }
       // Resolve calc() expressions and clean up comments
-      const resolvedPosition = isLengthPercentageCalculation(position)
-        ? cssCalc(position, opt)
+      const resolvedPosition = isPositionCalculation(position)
+        ? cssCalc(position, calcOpt)
         : position;
       resolvedPosParts.push(resolvedPosition);
     }

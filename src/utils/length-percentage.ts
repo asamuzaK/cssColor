@@ -1,5 +1,5 @@
 /**
- * Length-percentage calculation and validation.
+ * Length-percentage and angle-percentage calculation validation.
  */
 
 import {
@@ -12,7 +12,7 @@ import { CalculationState } from '../typedef';
 import { isString } from './common';
 
 /* Constants */
-import { LENGTH } from './constant';
+import { ANGLE, LENGTH } from './constant';
 const {
   CloseParen: PAREN_CLOSE,
   Comma: COMMA,
@@ -30,6 +30,7 @@ const {
 
 /* Regular expressions */
 const REG_LENGTH = new RegExp(`^(?:${LENGTH})$`, 'i');
+const REG_ANGLE = new RegExp(`^(?:${ANGLE})$`, 'i');
 const REG_CALC = /^(?:calc|min|max|clamp)\(/i;
 const REG_CALC_KEYWORD = /^(?:e|pi|-?infinity|NaN)$/i;
 
@@ -138,8 +139,8 @@ export const parseCalculationSum = (state: CalculationState): number | null => {
 };
 
 /**
- * Parses a scalar, length, percentage, parenthesized sum, or math function.
- * Percentages receive the length percent hint in this context.
+ * Parses a scalar, dimension, percentage, parenthesized sum, or math function.
+ * Percentages share the type of the dimensions accepted by the state.
  * @param state - The calculation state containing the token stream and cursor
  * @returns The calculation type number, or null on failure
  */
@@ -159,7 +160,9 @@ export function parseCalculationValue(state: CalculationState): number | null {
       return 1;
     }
     case DIM: {
-      return REG_LENGTH.test(tokenDetails.unit) ? 1 : null;
+      return (state.unitPattern ?? REG_LENGTH).test(tokenDetails.unit)
+        ? 1
+        : null;
     }
     case IDENT: {
       return REG_CALC_KEYWORD.test(tokenDetails.value) ? 0 : null;
@@ -204,12 +207,16 @@ export function parseCalculationValue(state: CalculationState): number | null {
 }
 
 /**
- * Validates a calculation in a length-percentage context.
- * Types are represented as 0 for numbers and 1 for lengths/percentages, with scalar products only.
+ * Validates a calculation in a context that accepts dimensions and percentages.
+ * Types are represented as 0 for numbers and 1 for dimensions and percentages.
  * @param value - The calculation value to validate
- * @returns True if the calculation has type length-percentage, false otherwise
+ * @param unitPattern - The accepted dimension units
+ * @returns True if the calculation has the expected dimension or percentage type
  */
-export const isLengthPercentageCalculation = (value: unknown): boolean => {
+const isPercentageCalculation = (
+  value: unknown,
+  unitPattern: RegExp
+): boolean => {
   if (!isString(value) || !REG_CALC.test(value)) {
     return false;
   }
@@ -219,7 +226,8 @@ export const isLengthPercentageCalculation = (value: unknown): boolean => {
       { css: value },
       { onParseError: errors.push.bind(errors) }
     ),
-    index: 0
+    index: 0,
+    unitPattern
   };
   const type = parseCalculationValue(state);
   skipCalculationWhitespace(state);
@@ -228,3 +236,19 @@ export const isLengthPercentageCalculation = (value: unknown): boolean => {
     errors.length === 0 && type === 1 && !!finalToken && finalToken[0] === EOF
   );
 };
+
+/**
+ * Validates a calculation in a length-percentage context.
+ * @param value - The calculation value to validate
+ * @returns True if the calculation has type length-percentage, false otherwise
+ */
+export const isLengthPercentageCalculation = (value: unknown): boolean =>
+  isPercentageCalculation(value, REG_LENGTH);
+
+/**
+ * Validates a calculation in an angle-percentage context.
+ * @param value - The calculation value to validate
+ * @returns True if the calculation has type angle-percentage, false otherwise
+ */
+export const isAnglePercentageCalculation = (value: unknown): boolean =>
+  isPercentageCalculation(value, REG_ANGLE);

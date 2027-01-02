@@ -304,7 +304,52 @@ describe('gradient math positions', () => {
   });
 
   it.each([
+    ['red calc(3 * 25%), blue 0', 'red calc(75%), blue 0', 'red 75%, blue 0'],
+    [
+      'red calc(10% + 5deg), blue',
+      'red calc(10% + 5deg), blue',
+      'red calc(10% + 5deg), blue'
+    ],
+    [
+      'red, min(10%, 90deg), blue',
+      'red, min(10%, 90deg), blue',
+      'red, min(10%, 90deg), blue'
+    ],
+    [
+      'red 0 clamp(0deg, 45deg, 1turn), blue 0',
+      'red 0 calc(45deg), blue 0',
+      'red 0 45deg, blue 0'
+    ]
+  ])(
+    'should resolve angle-percentage math in conic stops: %s',
+    (stops, specified, computed) => {
+      const value = `conic-gradient(${stops})`;
+      const computedColors = computed
+        .replace('red', 'rgb(255, 0, 0)')
+        .replace('blue', 'rgb(0, 0, 255)');
+      assert.isTrue(grad.isGradient(value));
+      assert.strictEqual(
+        grad.resolveGradient(value, options),
+        `conic-gradient(${specified})`
+      );
+      assert.strictEqual(
+        grad.resolveGradient(value),
+        `conic-gradient(${computedColors})`
+      );
+    }
+  );
+
+  it('should not convert angles in conic stops to pixels', () => {
+    const value = 'conic-gradient(red calc(10deg), calc(20deg), blue)';
+    assert.strictEqual(
+      grad.resolveGradient(value, { dimension: { callback: () => 2 } }),
+      'conic-gradient(rgb(255, 0, 0) 10deg, 20deg, rgb(0, 0, 255))'
+    );
+  });
+
+  it.each([
     'calc(10px +)',
+    'calc(10deg)',
     'calc(100% + 20deg)',
     'calc(1px / 2px)',
     'calc(0)',
@@ -340,9 +385,12 @@ describe('gradient math positions', () => {
     'linear-gradient(1, red, blue)',
     'conic-gradient(0, red, blue)',
     'linear-gradient(0, 0, red, blue)',
-    'conic-gradient(red calc(0), blue)'
+    'conic-gradient(red calc(0), blue)',
+    'conic-gradient(red calc(10px + 5%), blue)',
+    'conic-gradient(red, calc(10deg + 5px), blue)'
   ])('should retain gradient validation for %s', value => {
     assert.strictEqual(grad.resolveGradient(value, options), '');
+    assert.isFalse(grad.isGradient(value));
   });
 });
 
