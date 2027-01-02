@@ -817,6 +817,13 @@ describe('resolve color', () => {
       'color(srgb 1.59328 0.358736 1.38664)'
     );
   });
+
+  it('should return input for color with var()', () => {
+    assert.strictEqual(
+      func('rgb(var(--r) 0 0)', { format: 'specifiedValue', nullable: true }),
+      'rgb(var(--r) 0 0)'
+    );
+  });
 });
 
 describe('is valid color', () => {
@@ -880,5 +887,15 @@ describe('is valid color', () => {
   it('should return true for color-mix syntax with multiple colors', () => {
     assert.isTrue(func('color-mix(in srgb, red, green, blue)'));
     assert.isTrue(func('color-mix(red 20%, yellow 30%, white 50%)'));
+  });
+
+  it('should return true for color with var()', () => {
+    assert.isTrue(
+      func('rgb(var(--r) 0 0)', { format: 'specifiedValue', nullable: true })
+    );
+  });
+
+  it('should return true for var() with parens', () => {
+    assert.isFalse(func('(var(--c))', { format: 'specifiedValue' }));
   });
 });

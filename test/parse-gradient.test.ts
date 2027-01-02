@@ -282,4 +282,23 @@ describe('parse CSS gradient', () => {
     const cachedResult = func(value);
     assert.strictEqual(cachedResult, null);
   });
+
+  it('should detect var() nested inside another function node', () => {
+    const res = func('LINEAR-GRADIENT(to right, rgb(var(--r) 0 0), blue)', {
+      format: 'specifiedValue'
+    });
+    assert.deepEqual(res, {
+      colorStopList: ['rgb(var(--r) 0 0)', 'blue'],
+      gradientLine: 'to right',
+      type: 'LINEAR-GRADIENT',
+      value: 'LINEAR-GRADIENT(to right, rgb(var(--r) 0 0), blue)'
+    });
+  });
+
+  it('should detect var() nested inside a simple block node', () => {
+    const res = func('LINEAR-GRADIENT(to right, (var(--c)), blue)', {
+      format: 'specifiedValue'
+    });
+    assert.isNull(res);
+  });
 });

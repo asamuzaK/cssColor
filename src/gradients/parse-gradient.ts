@@ -3,7 +3,9 @@
  */
 
 import {
+  ComponentValue,
   isFunctionNode,
+  isSimpleBlockNode,
   parseListOfComponentValues
 } from '@csstools/css-parser-algorithms';
 import { tokenize } from '@csstools/css-tokenizer';
@@ -12,8 +14,8 @@ import {
   ColorStopList,
   Gradient,
   GradientType,
-  SplitValueOptions,
-  UserOptions
+  Options,
+  SplitValueOptions
 } from '../typedef';
 import { createCacheKey, getCache, setCache } from '../utils/cache';
 import { isString } from '../utils/common';
@@ -36,6 +38,27 @@ const COLOR_OPT = {
 const IS_GRADIENT = new RegExp(`^${GRADIENT}$`, 'i');
 
 /**
+ * Checks whether a list of CSS component values contains a `var()` function.
+ * @param nodes - The component value nodes to inspect.
+ * @returns True if a `var()` function is found, otherwise false.
+ */
+const hasVarFunction = (nodes: ComponentValue[]): boolean => {
+  for (const node of nodes) {
+    if (isFunctionNode(node)) {
+      if (node.getName().toLowerCase() === 'var') {
+        return true;
+      }
+      if (hasVarFunction(node.value)) {
+        return true;
+      }
+    } else if (isSimpleBlockNode(node) && hasVarFunction(node.value)) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
  * Parses a CSS gradient value into a structured gradient object.
  * @param value - The CSS gradient string to parse.
  * @param [opt] - The parsing options.
@@ -43,13 +66,13 @@ const IS_GRADIENT = new RegExp(`^${GRADIENT}$`, 'i');
  */
 export const parseGradient = (
   value: string,
-  opt: UserOptions = {}
+  opt: Options = {}
 ): Gradient | null => {
   if (!isString(value)) {
     return null;
   }
   const trimmedValue = value.trim();
-  const options: UserOptions = {
+  const options: Options = {
     ...opt
   };
   const cacheKey: string = createCacheKey(
@@ -68,11 +91,15 @@ export const parseGradient = (
     return null;
   }
   const fnNode = componentValues[0];
-  const type = fnNode.getName().toLowerCase();
-  if (!IS_GRADIENT.test(type)) {
+  const rawType = fnNode.getName();
+  const normalizedType = rawType.toLowerCase();
+  if (!IS_GRADIENT.test(normalizedType)) {
     setCache(cacheKey, null);
     return null;
   }
+  const hasVar = hasVarFunction(fnNode.value);
+  const preserveCase = options.format === VAL_SPEC && hasVar;
+  const type = preserveCase ? rawType : normalizedType;
   // Extract the inner value of the gradient function from its node children
   const gradValue = fnNode.value.map(node => node.toString()).join('');
   if (gradValue) {
@@ -89,7 +116,7 @@ export const parseGradient = (
       itemList.unshift(lineOrColorStop);
       const { colorStops, valid } = validateColorStopList(
         itemList,
-        type,
+        normalizedType,
         options
       );
       if (valid) {
@@ -102,13 +129,17 @@ export const parseGradient = (
         return res;
       }
     } else if (itemList.length > 1) {
+      const lineOpt: Options = preserveCase
+        ? { ...options, preserveCase: true }
+        : options;
       const { line: gradientLine, valid: validLine } = validateGradientLine(
         splitValue(lineOrColorStop).join(' '),
-        type
+        normalizedType,
+        lineOpt
       );
       const { colorStops, valid: validColorStops } = validateColorStopList(
         itemList,
-        type,
+        normalizedType,
         options
       );
       if (validLine && validColorStops) {

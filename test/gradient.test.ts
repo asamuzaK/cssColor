@@ -202,6 +202,125 @@ describe('resolve CSS gradient', () => {
   ])('should preserve unitless zero in %s', value => {
     assert.strictEqual(func(value, { format: 'specifiedValue' }), value);
   });
+
+  it.each([
+    [
+      'LINEAR-GRADIENT(TO RIGHT, RED, BLUE)',
+      'linear-gradient(to right, rgb(255, 0, 0), rgb(0, 0, 255))'
+    ],
+    [
+      'Radial-Gradient(CIRCLE CLOSEST-SIDE AT CENTER, #FFF, #000)',
+      'radial-gradient(circle closest-side, rgb(255, 255, 255), rgb(0, 0, 0))'
+    ],
+    [
+      'CONIC-GRADIENT(FROM 45DEG AT CENTER, RED 0DEG, BLUE 360DEG)',
+      'conic-gradient(from 45deg, rgb(255, 0, 0) 0deg, rgb(0, 0, 255) 360deg)'
+    ],
+    [
+      'Repeating-Linear-Gradient(45DEG, RED 10%, BLUE 20%)',
+      'repeating-linear-gradient(45deg, rgb(255, 0, 0) 10%, rgb(0, 0, 255) 20%)'
+    ]
+  ])('should resolve %s case-insensitively', (input, expected) => {
+    assert.strictEqual(grad.resolveGradient(input), expected);
+    assert.isTrue(grad.isGradient(input));
+  });
+
+  it('should resolve specifiedValue casing for colors and stops', () => {
+    const input = 'LINEAR-GRADIENT(TO RIGHT, Red 10%, Blue 90%)';
+    assert.strictEqual(
+      grad.resolveGradient(input, { format: 'specifiedValue' }),
+      'linear-gradient(to right, red 10%, blue 90%)'
+    );
+  });
+
+  it('should resolve math functions case-insensitively in stops', () => {
+    const input = 'LINEAR-GRADIENT(RED CALC(1PX + 2PX), BLUE MIN(50%, 100PX))';
+    assert.strictEqual(
+      grad.resolveGradient(input, { format: 'specifiedValue' }),
+      'linear-gradient(red calc(3px), blue min(50%, 100px))'
+    );
+  });
+
+  it('should preserve case-sensitivity when var() is used in specifiedValue', () => {
+    const value =
+      'LINEAR-GRADIENT(TO RIGHT, VAR(--Custom-Color), var(--custom-color))';
+    const resComputed = func(value, {
+      format: 'specifiedValue'
+    });
+    assert.strictEqual(
+      resComputed,
+      'LINEAR-GRADIENT(TO RIGHT, VAR(--Custom-Color), var(--custom-color))'
+    );
+  });
+
+  it('should resolve gradients with var()', () => {
+    const value =
+      'LINEAR-GRADIENT(TO RIGHT, VAR(--Custom-Color), var(--custom-color))';
+    const res = func(value, {
+      customProperty: {
+        '--Custom-Color': 'rgb(255, 0, 0)',
+        '--custom-color': 'rgb(0, 0, 255)'
+      }
+    });
+    assert.strictEqual(
+      res,
+      'linear-gradient(to right, rgb(255, 0, 0), rgb(0, 0, 255))'
+    );
+  });
+
+  it('should not match differently cased custom property in var()', () => {
+    const value = 'radial-gradient(transparent, var(--Custom-Color))';
+    const res = func(value, {
+      customProperty: {
+        '--custom-color': 'rgb(0, 128, 0)'
+      }
+    });
+    assert.strictEqual(res, 'none');
+  });
+
+  it('should resolve fallback color in var() for computedValue and specifiedValue', () => {
+    const value = 'LINEAR-GRADIENT(TO RIGHT, var(--Missing, red), blue)';
+    assert.strictEqual(
+      func(value),
+      'linear-gradient(to right, rgb(255, 0, 0), rgb(0, 0, 255))'
+    );
+    assert.strictEqual(
+      func(value, { format: 'specifiedValue' }),
+      'LINEAR-GRADIENT(TO RIGHT, var(--Missing, red), blue)'
+    );
+  });
+
+  it('should return none for computedValue and preserve var() for specifiedValue when fallback cannot be resolved', () => {
+    const value = 'linear-gradient(var(--Missing, not-a-color), blue)';
+    assert.strictEqual(func(value), 'none');
+    assert.strictEqual(
+      func(value, { format: 'specifiedValue' }),
+      'linear-gradient(var(--Missing, not-a-color), blue)'
+    );
+    assert.isTrue(grad.isGradient(value));
+    assert.isFalse(grad.isGradient(value, { format: 'computedValue' }));
+  });
+
+  it('should preserve case and resolve nested var() fallbacks', () => {
+    const value =
+      'LINEAR-GRADIENT(TO RIGHT, VAR(--Missing, var(--Fallback, blue)), green)';
+    assert.strictEqual(
+      func(value),
+      'linear-gradient(to right, rgb(0, 0, 255), rgb(0, 128, 0))'
+    );
+    assert.strictEqual(
+      func(value, { format: 'specifiedValue' }),
+      'LINEAR-GRADIENT(TO RIGHT, VAR(--Missing, var(--Fallback, blue)), green)'
+    );
+    assert.strictEqual(
+      func(value, {
+        customProperty: {
+          '--Fallback': 'rgb(255, 0, 0)'
+        }
+      }),
+      'linear-gradient(to right, rgb(255, 0, 0), rgb(0, 128, 0))'
+    );
+  });
 });
 
 describe('gradient color output', () => {

@@ -4,11 +4,7 @@
 
 import { TokenType, tokenize } from '@csstools/css-tokenizer';
 import { isValidColor, resolveColor } from '../resolvers/resolve-color';
-import {
-  UserOptions,
-  ValidateGradientLine,
-  ValidateColorStops
-} from '../typedef';
+import { Options, ValidateGradientLine, ValidateColorStops } from '../typedef';
 import { isString } from '../utils/common';
 import { cssCalc } from '../utils/css-calc-var';
 import {
@@ -22,6 +18,7 @@ import {
   ANGLE,
   CS_HUE,
   CS_RECT,
+  FN_CALC,
   GRADIENT,
   LENGTH,
   NUM,
@@ -70,22 +67,31 @@ const FROM_ANGLE = `from\\s+(?:${DIM_ANGLE})`;
 const AT_POSITION = `at\\s+(?:${POS_1}|${POS_2}|${POS_4})`;
 const TO_SIDE_CORNER = `to\\s+(?:(?:${L_R})(?:\\s(?:${T_B}))?|(?:${T_B})(?:\\s(?:${L_R}))?)`;
 const IN_COLOR_SPACE = `in\\s+(?:${CS_RECT}|${CS_HUE})`;
-const DEFAULT_POSITION = /at\s+center(?:\s+center)?(?=$|\s+in\s)/i;
-const DEFAULT_RADIAL = [/ellipse/, /farthest-corner/, DEFAULT_POSITION];
-const DEFAULT_CONIC = [DEFAULT_POSITION];
 const COLOR_OPT = {
   format: VAL_SPEC,
   nullable: true
 };
+const INVALID_COLOR_FALLBACK = 'color(srgb none none none / none)';
 
 /* Regular expressions */
-const IS_CONIC = /^(?:repeating-)?conic-gradient$/;
-const IS_LINEAR = /^(?:repeating-)?linear-gradient$/;
-const IS_RADIAL = /^(?:repeating-)?radial-gradient$/;
-const IS_GRADIENT = new RegExp(`^${GRADIENT}$`, 'i');
-const IS_LENGTH = new RegExp(`^(?:${LENGTH})$`, 'i');
-const IS_TO_BOTTOM = /^to\s+bottom$/i;
-const LINE_CONIC = [
+const REG_DEFAULT_POSITION = /at\s+center(?:\s+center)?(?=$|\s+in\s)/i;
+const REG_DEFAULT_RADIAL = [
+  /ellipse/i,
+  /farthest-corner/i,
+  REG_DEFAULT_POSITION
+];
+const REG_DEFAULT_CONIC = [REG_DEFAULT_POSITION];
+const REG_VAR_FUNC = /\bvar\(/i;
+const REG_NONE_KEYWORD = /\bnone\b/i;
+const REG_CONIC = /^(?:repeating-)?conic-gradient$/i;
+const REG_LINEAR = /^(?:repeating-)?linear-gradient$/i;
+const REG_RADIAL = /^(?:repeating-)?radial-gradient$/i;
+const REG_GRADIENT = new RegExp(`^${GRADIENT}$`, 'i');
+const REG_LENGTH = new RegExp(`^(?:${LENGTH})$`, 'i');
+const REG_TO_BOTTOM = /^to\s+bottom$/i;
+const REG_TO_BOTTOM_PREFIX = /^to\sbottom\s/i;
+const REG_TO_BOTTOM_SUFFIX = /\sto\sbottom$/i;
+const REG_LINE_CONIC = [
   new RegExp(
     `^${FROM_ANGLE}(?:\\s+${AT_POSITION})?(?:\\s+${IN_COLOR_SPACE})?$`,
     'i'
@@ -96,7 +102,7 @@ const LINE_CONIC = [
     'i'
   )
 ];
-const LINE_LINEAR = [
+const REG_LINE_LINEAR = [
   new RegExp(
     `^(?:${DIM_ANGLE}|${TO_SIDE_CORNER})(?:\\s+${IN_COLOR_SPACE})?$`,
     'i'
@@ -106,7 +112,7 @@ const LINE_LINEAR = [
     'i'
   )
 ];
-const LINE_RADIAL = [
+const REG_LINE_RADIAL = [
   new RegExp(
     `^(?:${RAD_SHAPE})(?:\\s+(?:${RAD_SIZE}))?(?:\\s+${AT_POSITION})?(?:\\s+${IN_COLOR_SPACE})?$`,
     'i'
@@ -126,6 +132,67 @@ const LINE_RADIAL = [
   ),
   new RegExp(`^${IN_COLOR_SPACE}(?:\\s+${AT_POSITION})?$`, 'i')
 ];
+const REG_LINE_TOKEN_LOWER =
+  /\b(?:to|left|right|top|bottom|circle|ellipse|closest-side|farthest-side|closest-corner|farthest-corner|from|at|center)\b/gi;
+const REG_COLOR_SPACE_LOWER = new RegExp(
+  `\\b(?:${CS_RECT}|${CS_HUE})\\b`,
+  'gi'
+);
+const REG_DIM_UNIT_LOWER = new RegExp(
+  `(${NUM.replace(/^\[\+-\]\?/, '')})(?:${ANGLE}|${LENGTH})\\b`,
+  'gi'
+);
+const REG_MATH_FN_LOWER = new RegExp(`\\b(?:${FN_CALC})(?=\\()`, 'gi');
+
+/**
+ * Determines whether gradient casing should be preserved based on options and `var()` usage.
+ * @param opt - The conversion or validation options.
+ * @param text - The gradient text to inspect for `var()` usage.
+ * @returns True if casing should be preserved, otherwise false.
+ */
+const shouldPreserveGradientCase = (opt: Options, text: string): boolean =>
+  opt.format === VAL_SPEC &&
+  (Boolean(opt.preserveCase) || REG_VAR_FUNC.test(text));
+
+/**
+ * Normalizes whitespace, keywords, color spaces, units, and math function names
+ * in a validated gradient line unless casing preservation is requested.
+ * @param line - The gradient line string to normalize.
+ * @param opt - The conversion or validation options.
+ * @returns The normalized gradient line string.
+ */
+const normalizeGradientLineText = (line: string, opt: Options): string => {
+  const collapsed = line.replace(/\s+/g, ' ').trim();
+  if (!collapsed || shouldPreserveGradientCase(opt, collapsed)) {
+    return collapsed;
+  }
+  return collapsed
+    .replace(REG_LINE_TOKEN_LOWER, match => match.toLowerCase())
+    .replace(REG_COLOR_SPACE_LOWER, match => match.toLowerCase())
+    .replace(REG_DIM_UNIT_LOWER, (match, num) => {
+      const unit = match.slice(num.length).toLowerCase();
+      return `${num}${unit}`;
+    });
+};
+
+/**
+ * Normalizes math function names and dimension units in a gradient stop position.
+ * @param pos - The position string to normalize.
+ * @param opt - The conversion or validation options.
+ * @returns The normalized position string.
+ */
+const normalizeStopPosition = (pos: string, opt: Options): string => {
+  const trimmed = pos.replace(/\s+/g, ' ').trim();
+  if (!trimmed || shouldPreserveGradientCase(opt, trimmed)) {
+    return trimmed;
+  }
+  return trimmed
+    .replace(REG_MATH_FN_LOWER, match => match.toLowerCase())
+    .replace(REG_DIM_UNIT_LOWER, (match, num) => {
+      const unit = match.slice(num.length).toLowerCase();
+      return `${num}${unit}`;
+    });
+};
 
 /**
  * Extracts and returns the gradient type from a CSS value.
@@ -142,7 +209,7 @@ export const getGradientType = (value: string): string => {
     const [firstToken] = tokens;
     if (firstToken && firstToken[0] === FUNC) {
       const fnName = firstToken[1].slice(0, -1).toLowerCase();
-      if (IS_GRADIENT.test(fnName)) {
+      if (REG_GRADIENT.test(fnName)) {
         return fnName;
       }
     }
@@ -153,10 +220,12 @@ export const getGradientType = (value: string): string => {
 /**
  * Validates and normalizes a linear-gradient line definition.
  * @param value - The gradient line value to validate.
+ * @param [opt] - The conversion or validation options.
  * @returns An object containing the normalized line and a validity boolean.
  */
 export const validateLinearGradientLine = (
-  value: string
+  value: string,
+  opt: Options = {}
 ): ValidateGradientLine => {
   if (!isString(value)) {
     return { line: '', valid: false };
@@ -170,28 +239,30 @@ export const validateLinearGradientLine = (
     return { line: value, valid: false };
   }
   const cleaned = parts.join(' ');
-  const valid = LINE_LINEAR.some(reg => reg.test(cleaned));
+  const valid = REG_LINE_LINEAR.some(reg => reg.test(cleaned));
   if (!valid) {
     return { line: value, valid: false };
   }
   const normalized = cleaned.replace(/\s+/g, ' ').trim();
-  if (IS_TO_BOTTOM.test(normalized)) {
+  if (REG_TO_BOTTOM.test(normalized)) {
     return { line: '', valid: true };
   }
   const line = normalized
-    .replace(/^to\sbottom\s/i, '')
-    .replace(/\sto\sbottom$/i, '')
+    .replace(REG_TO_BOTTOM_PREFIX, '')
+    .replace(REG_TO_BOTTOM_SUFFIX, '')
     .trim();
-  return { line, valid: true };
+  return { line: normalizeGradientLineText(line, opt), valid: true };
 };
 
 /**
  * Validates and normalizes a radial-gradient line definition.
  * @param value - The gradient line value to validate.
+ * @param [opt] - The conversion or validation options.
  * @returns An object containing the normalized line and a validity boolean.
  */
 export const validateRadialGradientLine = (
-  value: string
+  value: string,
+  opt: Options = {}
 ): ValidateGradientLine => {
   if (!isString(value)) {
     return { line: '', valid: false };
@@ -205,25 +276,27 @@ export const validateRadialGradientLine = (
     return { line: value, valid: false };
   }
   const cleaned = parts.join(' ');
-  const valid = LINE_RADIAL.some(reg => reg.test(cleaned));
+  const valid = REG_LINE_RADIAL.some(reg => reg.test(cleaned));
   if (!valid) {
     return { line: value, valid: false };
   }
   let line = cleaned;
-  for (const defaultValue of DEFAULT_RADIAL) {
+  for (const defaultValue of REG_DEFAULT_RADIAL) {
     line = line.replace(defaultValue, '');
   }
   line = line.replace(/\s{2,}/g, ' ').trim();
-  return { line, valid: true };
+  return { line: normalizeGradientLineText(line, opt), valid: true };
 };
 
 /**
  * Validates and normalizes a conic-gradient line definition.
  * @param value - The gradient line value to validate.
+ * @param [opt] - The conversion or validation options.
  * @returns An object containing the normalized line and a validity boolean.
  */
 export const validateConicGradientLine = (
-  value: string
+  value: string,
+  opt: Options = {}
 ): ValidateGradientLine => {
   if (!isString(value)) {
     return { line: '', valid: false };
@@ -237,39 +310,41 @@ export const validateConicGradientLine = (
     return { line: value, valid: false };
   }
   const cleaned = parts.join(' ');
-  const valid = LINE_CONIC.some(reg => reg.test(cleaned));
+  const valid = REG_LINE_CONIC.some(reg => reg.test(cleaned));
   if (!valid) {
     return { line: value, valid: false };
   }
   let line = cleaned;
-  for (const defaultValue of DEFAULT_CONIC) {
+  for (const defaultValue of REG_DEFAULT_CONIC) {
     line = line.replace(defaultValue, '');
   }
   line = line.replace(/\s{2,}/g, ' ').trim();
-  return { line, valid: true };
+  return { line: normalizeGradientLineText(line, opt), valid: true };
 };
 
 /**
  * Validates a gradient line based on the specified gradient type.
  * @param value - The gradient line value to validate.
  * @param type - The type of the gradient.
+ * @param [opt] - The conversion or validation options.
  * @returns An object containing the normalized line and a validity boolean.
  */
 export const validateGradientLine = (
   value: string,
-  type: string
+  type: string,
+  opt: Options = {}
 ): ValidateGradientLine => {
   if (isString(value) && isString(type)) {
     const trimmedValue = value.trim();
     const trimmedType = type.trim();
-    if (IS_LINEAR.test(trimmedType)) {
-      return validateLinearGradientLine(trimmedValue);
+    if (REG_LINEAR.test(trimmedType)) {
+      return validateLinearGradientLine(trimmedValue, opt);
     }
-    if (IS_RADIAL.test(trimmedType)) {
-      return validateRadialGradientLine(trimmedValue);
+    if (REG_RADIAL.test(trimmedType)) {
+      return validateRadialGradientLine(trimmedValue, opt);
     }
-    if (IS_CONIC.test(trimmedType)) {
-      return validateConicGradientLine(trimmedValue);
+    if (REG_CONIC.test(trimmedType)) {
+      return validateConicGradientLine(trimmedValue, opt);
     }
   }
   return { line: value, valid: false };
@@ -320,7 +395,7 @@ export const isValidPosition = (value: string, isConic: boolean): boolean => {
       if (isConic) {
         return ANGLE.split('|').some(u => new RegExp(`^${u}$`, 'i').test(unit));
       }
-      return IS_LENGTH.test(unit);
+      return REG_LENGTH.test(unit);
     }
     return false;
   }
@@ -339,17 +414,17 @@ export const isValidPosition = (value: string, isConic: boolean): boolean => {
 export const validateColorStopList = (
   list: string[],
   type: string,
-  opt: UserOptions = {}
+  opt: Options = {}
 ): ValidateColorStops => {
   if (!Array.isArray(list) || list.length <= 1) {
     return { colorStops: list, valid: false };
   }
-  const isConic = IS_CONIC.test(type);
+  const isConic = REG_CONIC.test(type);
   const isPositionCalculation = isConic
     ? isAnglePercentageCalculation
     : isLengthPercentageCalculation;
   // The dimension option converts lengths to pixels, which conic stops lack
-  const calcOpt: UserOptions = isConic ? { ...opt, dimension: {} } : opt;
+  const calcOpt: Options = isConic ? { ...opt, dimension: {} } : opt;
   const valueList: string[] = [];
   // State tracker: 'color' or 'hint'
   let prevType = '';
@@ -372,7 +447,7 @@ export const validateColorStopList = (
       const resolvedHint = isPositionCalculation(firstPart)
         ? cssCalc(firstPart, calcOpt)
         : firstPart;
-      valueList.push(resolvedHint);
+      valueList.push(normalizeStopPosition(resolvedHint, opt));
       continue;
     }
     // Color stop (1 color + 0 to 2 stop positions)
@@ -385,14 +460,20 @@ export const validateColorStopList = (
       const resolvedPosition = isPositionCalculation(position)
         ? cssCalc(position, calcOpt)
         : position;
-      resolvedPosParts.push(resolvedPosition);
+      resolvedPosParts.push(normalizeStopPosition(resolvedPosition, opt));
     }
     const color = splitValue(firstPart).join(' ');
     if (!isValidColor(color, COLOR_OPT)) {
       return { colorStops: list, valid: false };
     }
     const resolvedColor = resolveColor(color, opt);
-    if (!resolvedColor || !isValidColor(resolvedColor, COLOR_OPT)) {
+    const isUnresolvedFallback =
+      resolvedColor === INVALID_COLOR_FALLBACK && !REG_NONE_KEYWORD.test(color);
+    if (
+      !resolvedColor ||
+      isUnresolvedFallback ||
+      !isValidColor(resolvedColor, COLOR_OPT)
+    ) {
       return { colorStops: list, valid: false };
     }
     prevType = 'color';
