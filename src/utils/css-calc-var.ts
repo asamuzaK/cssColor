@@ -51,7 +51,7 @@ const REG_VAR = new RegExp(SYN_FN_VAR, 'i');
 const REG_VAR_FN_NAME = /^var\($/i;
 const REG_VAR_START = new RegExp(SYN_FN_VAR_START, 'i');
 const REG_OPERATOR = /\s[-+*/]\s/;
-const REG_NUM_START = /^-?[\d.]/;
+const REG_NUM_START = /^[+-]?[\d.]/;
 const REG_NEG_NUM_START = /^-[\d.]/;
 
 /**
