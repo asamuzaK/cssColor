@@ -241,6 +241,14 @@ describe('resolve CSS gradient', () => {
     );
   });
 
+  it('should preserve multiple subtractions in a specified stop position', () => {
+    const input = 'linear-gradient(red calc(100vw - 10px - 2em), blue)';
+    assert.strictEqual(
+      grad.resolveGradient(input, { format: 'specifiedValue' }),
+      'linear-gradient(red calc(100vw - 2em - 10px), blue)'
+    );
+  });
+
   it('should preserve case-sensitivity when var() is used in specifiedValue', () => {
     const value =
       'LINEAR-GRADIENT(TO RIGHT, VAR(--Custom-Color), var(--custom-color))';

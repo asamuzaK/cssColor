@@ -615,6 +615,14 @@ describe('Calculator', () => {
     assert.strictEqual(res, '10px', 'result');
   });
 
+  it('should subtract every stored dimension', () => {
+    const cal = new Calculator();
+    cal.hasDim = true;
+    cal.dimSum.push('100vw');
+    cal.dimSub.push('10px', '2em');
+    assert.strictEqual(cal.sum(), '(100vw - 2em - 10px)');
+  });
+
   it('should sum values', () => {
     const cal = new Calculator();
     cal.hasDim = true;
@@ -2001,6 +2009,13 @@ describe('CSS calc()', () => {
       format: 'specifiedValue'
     });
     assert.strictEqual(res, 'calc(100% - 100px)', 'result');
+  });
+
+  it.each([
+    ['calc(10em - 10px - 20px)', 'calc(10em - 10px - 20px)'],
+    ['calc(10em - 1px - 2vw - 3vh)', 'calc(10em - 1px - 3vh - 2vw)']
+  ])('should preserve the subtractions in %s', (input, expected) => {
+    assert.strictEqual(func(input, { format: 'specifiedValue' }), expected);
   });
 
   it('should get value', () => {

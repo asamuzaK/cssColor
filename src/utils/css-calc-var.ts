@@ -470,6 +470,7 @@ export class Calculator {
           if (sub.includes('-')) {
             dim = calc(`calc(${sum} - (${sub}))`, this.#calcOpts);
           } else {
+            sub = this.sort(this.#dimSub).join(' - ');
             dim = calc(`calc(${sum} - ${sub})`, this.#calcOpts);
           }
         } else {
