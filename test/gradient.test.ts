@@ -392,6 +392,9 @@ describe('gradient line calculations', () => {
     ],
     ['radial', 'calc(-10px)', 'calc(-10px)', '0px'],
     ['radial', 'calc(-1px / 0)', 'calc(1px * -infinity)', '0px'],
+    ['radial', 'calc(-1e309px)', 'calc(1px * -infinity)', '0px'],
+    ['radial', 'calc(-1e309px + 1px)', 'calc(1px * -infinity)', '0px'],
+    ['radial', 'calc(1px - 1e309px)', 'calc(1px * -infinity)', '0px'],
     ['radial', 'circle min(2px, 1px)', 'circle calc(1px)', 'circle 1px'],
     [
       'radial',
@@ -428,7 +431,7 @@ describe('gradient line calculations', () => {
       'conic-gradient(from calc(2 * 15deg) at center calc(2em + 5px), red, blue)';
     assert.strictEqual(
       grad.resolveGradient(value, { dimension: { callback: () => 2 } }),
-      'conic-gradient(from 30deg at center 9px, rgb(255, 0, 0), rgb(0, 0, 255))'
+      'conic-gradient(from 30deg at 50% 9px, rgb(255, 0, 0), rgb(0, 0, 255))'
     );
   });
 

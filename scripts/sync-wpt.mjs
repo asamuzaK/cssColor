@@ -1,6 +1,6 @@
 /**
  * sync-wpt.mjs
- * HTML AST (<script>) + JS AST (ESTree) based WPT css-color extractor.
+ * HTML AST (<script>) + JS AST (ESTree) based WPT css-color / css-images extractor.
  */
 /* eslint-disable no-await-in-loop */
 
@@ -13,14 +13,32 @@ const WPT_API_TREE =
   'https://api.github.com/repos/web-platform-tests/wpt/git/trees/master?recursive=1';
 const WPT_RAW_BASE =
   'https://raw.githubusercontent.com/web-platform-tests/wpt/master/';
-
 const CONFIG = {
-  htmlDir: path.resolve('test/wpt/html'),
-  jsDir: path.resolve('test/wpt/js'),
+  htmlRootDir: path.resolve('test/wpt/html'),
+  jsRootDir: path.resolve('test/wpt/js'),
   reportPath: path.resolve('test/wpt/sync-report.json'),
   userAgent: 'asamuzakjp-sync-wpt/1.0',
   resolveOptions: { format: 'specifiedValue' },
-  targetPrefix: 'css/css-color/parsing/'
+  targets: [
+    {
+      name: 'css-color',
+      targetPrefix: 'css/css-color/parsing/',
+      includePatterns: [],
+      excludePatterns: [/opacity-/i, /tentative/i],
+      resolveFn: 'resolve',
+      htmlDir: path.resolve('test/wpt/html/css-color'),
+      jsDir: path.resolve('test/wpt/js/css-color')
+    },
+    {
+      name: 'css-images',
+      targetPrefix: 'css/css-images/parsing/',
+      includePatterns: [/gradient-/i],
+      excludePatterns: [/tentative/i],
+      resolveFn: 'resolveGradient',
+      htmlDir: path.resolve('test/wpt/html/css-images'),
+      jsDir: path.resolve('test/wpt/js/css-images')
+    }
+  ]
 };
 
 const COMPUTED_VALUE_HELPERS = new Set([
@@ -150,10 +168,28 @@ const shouldSkipCase = testCase => {
 };
 
 /**
- * Fetch WPT target file paths from GitHub Tree API.
- * @returns Target WPT HTML paths relative to repo root
+ * Check whether a WPT path matches a target's include/exclude rules.
+ * @param target - Target configuration entry
+ * @param filePath - WPT path relative to repo root
+ * @returns True if the path should be included
  */
-async function fetchTargetPaths() {
+function matchesTargetPatterns(target, filePath) {
+  const includes = target.includePatterns ?? [];
+  if (includes.length > 0 && !includes.some(re => re.test(filePath))) {
+    return false;
+  }
+  const excludes = target.excludePatterns ?? [];
+  if (excludes.some(re => re.test(filePath))) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Fetch WPT target file paths from GitHub Tree API and reset target output dirs.
+ * @returns Target entries paired with matching WPT HTML paths
+ */
+async function fetchTargetEntries() {
   const res = await fetch(WPT_API_TREE, {
     headers: { 'User-Agent': CONFIG.userAgent }
   });
@@ -161,22 +197,29 @@ async function fetchTargetPaths() {
     throw new Error(`GitHub Tree API failed: ${res.status} ${res.statusText}`);
   }
   const data = await res.json();
-  if (data) {
-    await fs.rm(CONFIG.htmlDir, { recursive: true, force: true });
-    await fs.rm(CONFIG.jsDir, { recursive: true, force: true });
-    await fs.mkdir(CONFIG.htmlDir, { recursive: true });
-    await fs.mkdir(CONFIG.jsDir, { recursive: true });
+
+  for (const target of CONFIG.targets) {
+    await fs.rm(target.htmlDir, { recursive: true, force: true });
+    await fs.rm(target.jsDir, { recursive: true, force: true });
+    await fs.mkdir(target.htmlDir, { recursive: true });
+    await fs.mkdir(target.jsDir, { recursive: true });
   }
-  return data.tree
-    .filter(
-      item =>
-        item.type === 'blob' &&
-        item.path.startsWith(CONFIG.targetPrefix) &&
-        item.path.endsWith('.html') &&
-        !item.path.includes('tentative') &&
-        !item.path.includes('opacity-')
-    )
-    .map(item => item.path);
+
+  const entries = [];
+  for (const item of data.tree ?? []) {
+    if (item.type !== 'blob' || !item.path.endsWith('.html')) {
+      continue;
+    }
+    const target = CONFIG.targets.find(
+      t =>
+        item.path.startsWith(t.targetPrefix) &&
+        matchesTargetPatterns(t, item.path)
+    );
+    if (target) {
+      entries.push({ target, relPath: item.path });
+    }
+  }
+  return entries;
 }
 
 /**
@@ -927,25 +970,27 @@ function expandIrTemplates(irCases) {
 
 /**
  * Render Vitest module text from expanded cases.
+ * @param target - Target configuration entry
  * @param fileName - Source WPT HTML file name
  * @param cases - Expanded test cases
  * @returns Generated Vitest source code
  */
-function renderVitestModule(fileName, cases) {
+function renderVitestModule(target, fileName, cases) {
   const hasFuzzy = cases.some(c => c.fuzzy);
+  const resolveFn = target.resolveFn ?? 'resolve';
   const header = [
     '/**',
-    ' * Auto-generated from WPT css-color/parsing',
+    ` * Auto-generated from WPT ${target.targetPrefix}`,
     ' */',
     "import { assert, describe, it } from 'vitest';",
-    "import { resolve } from '../../../src/index.js';",
+    `import { ${resolveFn} } from '../../../../src/index.js';`,
     ...(hasFuzzy
       ? [
-          "import { assertFuzzyColor, FUZZY_EPSILON } from '../../resource/helper.mjs';"
+          "import { assertFuzzyColor, FUZZY_EPSILON } from '../../../resource/helper.mjs';"
         ]
       : []),
     '',
-    `describe('WPT: ${fileName}', () => {`
+    `describe('WPT (${target.name}): ${fileName}', () => {`
   ];
 
   const specifiedOpts = JSON.stringify(CONFIG.resolveOptions);
@@ -955,13 +1000,13 @@ function renderVitestModule(fileName, cases) {
     const input = JSON.stringify(c.input);
 
     if (c.kind === 'test_invalid_value') {
-      return `  it(${label}, () => {\n    assert.strictEqual(resolve(${input}, ${specifiedOpts}), '');\n  });`;
+      return `  it(${label}, () => {\n    assert.strictEqual(${resolveFn}(${input}, ${specifiedOpts}), '');\n  });`;
     }
 
     const callExpr =
       c.format === 'specifiedValue'
-        ? `resolve(${input}, ${specifiedOpts})`
-        : `resolve(${input})`;
+        ? `${resolveFn}(${input}, ${specifiedOpts})`
+        : `${resolveFn}(${input})`;
     const fnName = shouldSkipCase(c) ? 'it.skip' : 'it';
 
     if (c.fuzzy) {
@@ -991,18 +1036,23 @@ function renderVitestModule(fileName, cases) {
  * Run WPT synchronization and generate Vitest files.
  */
 async function main() {
-  const targetPaths = await fetchTargetPaths();
-  await fs.mkdir(CONFIG.htmlDir, { recursive: true });
-  await fs.mkdir(CONFIG.jsDir, { recursive: true });
+  const targetEntries = await fetchTargetEntries();
 
   const report = {
     generatedAt: new Date().toISOString(),
+    targets: CONFIG.targets.map(t => ({
+      name: t.name,
+      targetPrefix: t.targetPrefix,
+      htmlDir: t.htmlDir,
+      jsDir: t.jsDir
+    })),
     files: []
   };
 
-  for (const relPath of targetPaths) {
+  for (const { target, relPath } of targetEntries) {
     const fileName = path.basename(relPath);
     const diag = {
+      target: target.name,
       file: relPath,
       fetchOk: false,
       scriptSrcs: [],
@@ -1023,7 +1073,7 @@ async function main() {
     diag.fetchOk = true;
 
     const html = await res.text();
-    await fs.writeFile(path.join(CONFIG.htmlDir, fileName), html, 'utf8');
+    await fs.writeFile(path.join(target.htmlDir, fileName), html, 'utf8');
 
     const doc = parseHtml(html);
     const { inline, srcs } = extractScriptsFromHtml(doc);
@@ -1046,10 +1096,10 @@ async function main() {
     report.files.push(diag);
 
     if (expanded.length > 0) {
-      const outPath = path.join(CONFIG.jsDir, `${fileName}.test.js`);
+      const outPath = path.join(target.jsDir, `${fileName}.test.js`);
       await fs.writeFile(
         outPath,
-        renderVitestModule(fileName, expanded),
+        renderVitestModule(target, fileName, expanded),
         'utf8'
       );
     }
@@ -1061,7 +1111,7 @@ async function main() {
     'utf8'
   );
   console.log(
-    `Processed ${targetPaths.length} files. Report: ${CONFIG.reportPath}`
+    `Processed ${targetEntries.length} files. Report: ${CONFIG.reportPath}`
   );
 }
 
