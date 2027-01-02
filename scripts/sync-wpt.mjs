@@ -11,8 +11,10 @@ import { parseScript } from 'meriyah';
 
 const WPT_API_TREE =
   'https://api.github.com/repos/web-platform-tests/wpt/git/trees/master?recursive=1';
+
 const WPT_RAW_BASE =
   'https://raw.githubusercontent.com/web-platform-tests/wpt/master/';
+
 const CONFIG = {
   htmlRootDir: path.resolve('test/wpt/html'),
   jsRootDir: path.resolve('test/wpt/js'),
@@ -22,7 +24,7 @@ const CONFIG = {
   targets: [
     {
       name: 'css-color',
-      targetPrefix: 'css/css-color/parsing/',
+      targetDir: 'css/css-color/parsing/',
       includePatterns: [],
       excludePatterns: [/opacity-/i, /tentative/i],
       resolveFn: 'resolve',
@@ -31,7 +33,7 @@ const CONFIG = {
     },
     {
       name: 'css-images',
-      targetPrefix: 'css/css-images/parsing/',
+      targetDir: 'css/css-images/parsing/',
       includePatterns: [/gradient-/i],
       excludePatterns: [/tentative/i],
       resolveFn: 'resolveGradient',
@@ -212,8 +214,7 @@ async function fetchTargetEntries() {
     }
     const target = CONFIG.targets.find(
       t =>
-        item.path.startsWith(t.targetPrefix) &&
-        matchesTargetPatterns(t, item.path)
+        item.path.startsWith(t.targetDir) && matchesTargetPatterns(t, item.path)
     );
     if (target) {
       entries.push({ target, relPath: item.path });
@@ -980,7 +981,7 @@ function renderVitestModule(target, fileName, cases) {
   const resolveFn = target.resolveFn ?? 'resolve';
   const header = [
     '/**',
-    ` * Auto-generated from WPT ${target.targetPrefix}`,
+    ` * Auto-generated from WPT ${target.targetDir}`,
     ' */',
     "import { assert, describe, it } from 'vitest';",
     `import { ${resolveFn} } from '../../../../src/index.js';`,
@@ -1042,7 +1043,7 @@ async function main() {
     generatedAt: new Date().toISOString(),
     targets: CONFIG.targets.map(t => ({
       name: t.name,
-      targetPrefix: t.targetPrefix,
+      targetDir: t.targetDir,
       htmlDir: t.htmlDir,
       jsDir: t.jsDir
     })),
