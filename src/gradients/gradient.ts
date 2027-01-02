@@ -38,13 +38,15 @@ export const resolveGradient = (
 
 /**
  * Checks whether a given value is a valid CSS gradient.
+ * Defaults to `specifiedValue` format when `opt.format` is omitted.
  * @param value - The value to check.
  * @param [opt] - The validation options.
  * @returns True if the value is a valid CSS gradient, otherwise false.
  */
 export const isGradient = (value: string, opt: UserOptions = {}): boolean => {
-  const options = {
-    ...opt
-  } as UserOptions;
+  const options: UserOptions = {
+    ...opt,
+    format: opt.format ?? VAL_SPEC
+  };
   return !!parseGradient(value, options);
 };

@@ -150,6 +150,68 @@ describe('get gradient type', () => {
   });
 });
 
+describe('gradient case normalization', () => {
+  it('should lowercase math function names in color hint stop list', () => {
+    const res = grad.validateColorStopList(
+      ['red', 'CALC(10px + 20%)', 'blue'],
+      'linear-gradient',
+      { format: 'specifiedValue' }
+    );
+    assert.deepEqual(res, {
+      colorStops: ['red', 'calc(20% + 10px)', 'blue'],
+      valid: true
+    });
+  });
+
+  it('should evaluate and simplify math functions in computedValue', () => {
+    const res = grad.validateColorStopList(
+      ['red', 'CALC(10px + 20px)', 'blue'],
+      'linear-gradient',
+      { format: 'computedValue' }
+    );
+    assert.deepEqual(res, {
+      colorStops: ['rgb(255, 0, 0)', '30px', 'rgb(0, 0, 255)'],
+      valid: true
+    });
+  });
+
+  it('should lowercase math function names in color stop positions', () => {
+    const res = grad.validateColorStopList(
+      ['red MIN(10%, 20px)', 'blue MAX(50%, 80px)'],
+      'linear-gradient',
+      { format: 'specifiedValue' }
+    );
+    assert.deepEqual(res, {
+      colorStops: ['red min(10%, 20px)', 'blue max(50%, 80px)'],
+      valid: true
+    });
+  });
+
+  it('should preserve math function casing when preserveCase is true', () => {
+    const res = grad.validateColorStopList(
+      ['red', 'CALC(10px + 20%)', 'blue'],
+      'linear-gradient',
+      { format: 'specifiedValue', preserveCase: true }
+    );
+    assert.deepEqual(res, {
+      colorStops: ['red', 'CALC(20% + 10px)', 'blue'],
+      valid: true
+    });
+  });
+
+  it('should lowercase math function names when reaching normalizeStopPosition', () => {
+    const res = grad.validateColorStopList(
+      ['red', 'CALC(10px + 20%)', 'blue'],
+      'linear-gradient',
+      { format: 'specifiedValue' }
+    );
+    assert.deepEqual(res, {
+      colorStops: ['red', 'calc(20% + 10px)', 'blue'],
+      valid: true
+    });
+  });
+});
+
 describe('validate linear gradient line', () => {
   const func = grad.validateLinearGradientLine;
 

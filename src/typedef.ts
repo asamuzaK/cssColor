@@ -161,6 +161,8 @@ export type Options = Omit<UserOptions, 'format'> &
     format?: ColorFormat;
     /** Returns null instead of throwing an error on invalid input. */
     nullable?: boolean;
+    /** Preserves casing when resolving specified values with `var()`. */
+    preserveCase?: boolean;
     /** Round numeric values. */
     round?: boolean;
   };
