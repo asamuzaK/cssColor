@@ -133,7 +133,7 @@ export const parseGradient = (
         ? { ...options, preserveCase: true }
         : options;
       const { line: gradientLine, valid: validLine } = validateGradientLine(
-        splitValue(lineOrColorStop).join(' '),
+        lineOrColorStop,
         normalizedType,
         lineOpt
       );

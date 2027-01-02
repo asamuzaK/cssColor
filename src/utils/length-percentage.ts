@@ -211,11 +211,13 @@ export function parseCalculationValue(state: CalculationState): number | null {
  * Types are represented as 0 for numbers and 1 for dimensions and percentages.
  * @param value - The calculation value to validate
  * @param unitPattern - The accepted dimension units
+ * @param allowPercentage - Whether percentages are accepted
  * @returns True if the calculation has the expected dimension or percentage type
  */
 const isPercentageCalculation = (
   value: unknown,
-  unitPattern: RegExp
+  unitPattern: RegExp,
+  allowPercentage = true
 ): boolean => {
   if (!isString(value) || !REG_CALC.test(value)) {
     return false;
@@ -233,17 +235,23 @@ const isPercentageCalculation = (
   skipCalculationWhitespace(state);
   const finalToken = state.tokens[state.index];
   return (
-    errors.length === 0 && type === 1 && !!finalToken && finalToken[0] === EOF
+    errors.length === 0 &&
+    type === 1 &&
+    finalToken?.[0] === EOF &&
+    (allowPercentage || !state.tokens.some(token => token[0] === PERCENT))
   );
 };
 
 /**
  * Validates a calculation in a length-percentage context.
  * @param value - The calculation value to validate
- * @returns True if the calculation has type length-percentage, false otherwise
+ * @param [allowPercentage] - Whether percentages are accepted
+ * @returns True if the calculation has the expected type, false otherwise
  */
-export const isLengthPercentageCalculation = (value: unknown): boolean =>
-  isPercentageCalculation(value, REG_LENGTH);
+export const isLengthPercentageCalculation = (
+  value: unknown,
+  allowPercentage = true
+): boolean => isPercentageCalculation(value, REG_LENGTH, allowPercentage);
 
 /**
  * Validates a calculation in an angle-percentage context.
@@ -252,3 +260,11 @@ export const isLengthPercentageCalculation = (value: unknown): boolean =>
  */
 export const isAnglePercentageCalculation = (value: unknown): boolean =>
   isPercentageCalculation(value, REG_ANGLE);
+
+/**
+ * Validates a calculation of type angle.
+ * @param value - The calculation value to validate
+ * @returns True if the calculation has type angle, false otherwise
+ */
+export const isAngleCalculation = (value: unknown): boolean =>
+  isPercentageCalculation(value, REG_ANGLE, false);

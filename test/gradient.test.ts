@@ -379,6 +379,87 @@ describe('gradient color output', () => {
   });
 });
 
+describe('gradient line calculations', () => {
+  const options = { format: 'specifiedValue' as const };
+
+  it.each([
+    ['repeating-linear', 'calc(1deg * 45)', 'calc(45deg)', '45deg'],
+    [
+      'conic',
+      'from min(10deg, 1turn) at clamp(10%, 20%, 30%) calc(-10px)',
+      'from calc(10deg) at calc(20%) calc(-10px)',
+      'from 10deg at 20% -10px'
+    ],
+    ['radial', 'calc(-10px)', 'calc(-10px)', '0px'],
+    ['radial', 'calc(-1px / 0)', 'calc(1px * -infinity)', '0px'],
+    ['radial', 'calc(-1e309px)', 'calc(1px * -infinity)', '0px'],
+    ['radial', 'calc(-1e309px + 1px)', 'calc(1px * -infinity)', '0px'],
+    ['radial', 'calc(1px - 1e309px)', 'calc(1px * -infinity)', '0px'],
+    ['radial', 'circle min(2px, 1px)', 'circle calc(1px)', 'circle 1px'],
+    [
+      'radial',
+      'ellipse calc(-10px) max(4px, 8px) at center center',
+      'calc(-10px) calc(8px)',
+      '0px 8px'
+    ],
+    ['radial', 'calc(-20%) calc(-1px)', 'calc(-20%) calc(-1px)', '0% 0px'],
+    ['conic', 'from/**/calc(2deg/* a */ * 2)', 'from calc(4deg)', 'from 4deg'],
+    [
+      'radial',
+      'calc(1% + 10px) 20px',
+      'calc(1% + 10px) 20px',
+      'calc(1% + 10px) 20px'
+    ]
+  ])(
+    'should resolve calculations on a %s gradient line: %s',
+    (type, line, specified, computed) => {
+      const value = `${type}-gradient(${line}, red, blue)`;
+      assert.isTrue(grad.isGradient(value));
+      assert.strictEqual(
+        grad.resolveGradient(value, options),
+        `${type}-gradient(${specified}, red, blue)`
+      );
+      assert.strictEqual(
+        grad.resolveGradient(value, { format: 'computedValue' }),
+        `${type}-gradient(${computed}, rgb(255, 0, 0), rgb(0, 0, 255))`
+      );
+    }
+  );
+
+  it('should apply the dimension callback only to lengths on a gradient line', () => {
+    const value =
+      'conic-gradient(from calc(2 * 15deg) at center calc(2em + 5px), red, blue)';
+    assert.strictEqual(
+      grad.resolveGradient(value, { dimension: { callback: () => 2 } }),
+      'conic-gradient(from 30deg at 50% 9px, rgb(255, 0, 0), rgb(0, 0, 255))'
+    );
+  });
+
+  it.each([
+    ['linear', 'calc(1/**/deg)'],
+    ['linear', 'calc/**/(90deg)'],
+    ['linear', 'c/**/alc(90deg)'],
+    ['conic', 'fr/**/om calc(90deg)'],
+    ['linear', 'calc(10px)'],
+    ['conic', 'from calc(0)'],
+    ['conic', 'from calc(10% + 5deg)'],
+    ['radial', 'circle calc(10px + 1%)'],
+    ['radial', 'ellipse calc(10px)'],
+    ['radial', 'circle calc(10px) 20px'],
+    ['radial', 'ellipse 10px at calc(20%)'],
+    ['radial', '10px 20px circle at calc(20%)'],
+    ['radial', '-10px at calc(20%)']
+  ])(
+    'should reject invalid calculations on a %s gradient line: %s',
+    (type, line) => {
+      const value = `${type}-gradient(${line}, red, blue)`;
+      assert.isFalse(grad.isGradient(value));
+      assert.strictEqual(grad.resolveGradient(value, options), '');
+      assert.strictEqual(grad.resolveGradient(value), 'none');
+    }
+  );
+});
+
 describe('gradient math positions', () => {
   const options = { format: 'specifiedValue' as const };
 
