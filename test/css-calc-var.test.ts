@@ -1631,6 +1631,25 @@ describe('sort math function terms', () => {
     assert.strictEqual(resIncludesCalc, true, 'result');
   });
 
+  it.each([
+    ['1px - min(5%, 20px)', '1px - min(5%, 20px)'],
+    ['10% - (10% + 1px)', '10% - (10% + 1px)'],
+    ['2px + 1em - max(5%, 1px) * 2', '1em - max(5%, 1px) * 2 + 2px'],
+    ['1px - min(5%, 1em) - max(1%, 2px)', '1px - max(1%, 2px) - min(5%, 1em)'],
+    ['1px - -5%', '1px - -5%'],
+    ['+5px - min(5%, 20px)', '+5px - min(5%, 20px)'],
+    ['+.5px - (5% + 1em)', '+.5px - (5% + 1em)'],
+    ['1px - +5%', '1px - +5%'],
+    ['2px - min(5%, 1px) - +1%', '2px - +1% - min(5%, 1px)'],
+    ['10px + --offset()', '--offset() + 10px'],
+    ['10px - --offset()', '10px - --offset()']
+  ])(
+    'should only put a minus sign first before a number: %s',
+    (expr, expected) => {
+      assert.strictEqual(func(expr), expected);
+    }
+  );
+
   it('should return 0 when comparing identical non-numeric terms', () => {
     const res1 = func('calc(1vw) + calc(1vw)');
     assert.strictEqual(res1, 'calc(1vw) + calc(1vw)', 'result');
@@ -1843,6 +1862,23 @@ describe('resolve calc from tokens', () => {
 
 describe('CSS calc()', () => {
   const func = css.cssCalc;
+
+  it('should keep a subtracted function valid inside min()', () => {
+    const res = func('min(1px - min(5%, 20px), 20%)', {
+      format: 'specifiedValue'
+    });
+    assert.strictEqual(res, 'min(1px - min(5%, 20px), 20%)', 'result');
+    assert.strictEqual(func(res, { format: 'specifiedValue' }), res, 'again');
+  });
+
+  it.each([
+    ['calc(10px + --offset())', 'calc(10px + --offset())'],
+    ['min(10px + --offset(), 20%)', 'min(--offset() + 10px, 20%)'],
+    ['min(10px - --offset(), 20%)', 'min(10px - --offset(), 20%)']
+  ])('should keep the name of a custom function in %s', (value, expected) => {
+    const res = func(value, { format: 'specifiedValue' });
+    assert.strictEqual(res, expected, 'result');
+  });
 
   it('should throw', () => {
     assert.throws(() => func(), TypeError, 'undefined is not a string.');
