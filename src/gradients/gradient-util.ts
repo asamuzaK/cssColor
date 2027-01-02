@@ -67,13 +67,17 @@ const FROM_ANGLE = `from\\s+(?:${DIM_ANGLE})`;
 const AT_POSITION = `at\\s+(?:${POS_1}|${POS_2}|${POS_4})`;
 const TO_SIDE_CORNER = `to\\s+(?:(?:${L_R})(?:\\s(?:${T_B}))?|(?:${T_B})(?:\\s(?:${L_R}))?)`;
 const IN_COLOR_SPACE = `in\\s+(?:${CS_RECT}|${CS_HUE})`;
+const INVALID_COLOR_FALLBACK = 'color(srgb none none none / none)';
 const COLOR_OPT = {
   format: VAL_SPEC,
   nullable: true
 };
-const INVALID_COLOR_FALLBACK = 'color(srgb none none none / none)';
 
 /* Regular expressions */
+const REG_CONIC = /^(?:repeating-)?conic-gradient$/i;
+const REG_LINEAR = /^(?:repeating-)?linear-gradient$/i;
+const REG_RADIAL = /^(?:repeating-)?radial-gradient$/i;
+const REG_GRADIENT = new RegExp(`^${GRADIENT}$`, 'i');
 const REG_DEFAULT_POSITION = /at\s+center(?:\s+center)?(?=$|\s+in\s)/i;
 const REG_DEFAULT_RADIAL = [
   /ellipse/i,
@@ -81,16 +85,6 @@ const REG_DEFAULT_RADIAL = [
   REG_DEFAULT_POSITION
 ];
 const REG_DEFAULT_CONIC = [REG_DEFAULT_POSITION];
-const REG_VAR_FUNC = /\bvar\(/i;
-const REG_NONE_KEYWORD = /\bnone\b/i;
-const REG_CONIC = /^(?:repeating-)?conic-gradient$/i;
-const REG_LINEAR = /^(?:repeating-)?linear-gradient$/i;
-const REG_RADIAL = /^(?:repeating-)?radial-gradient$/i;
-const REG_GRADIENT = new RegExp(`^${GRADIENT}$`, 'i');
-const REG_LENGTH = new RegExp(`^(?:${LENGTH})$`, 'i');
-const REG_TO_BOTTOM = /^to\s+bottom$/i;
-const REG_TO_BOTTOM_PREFIX = /^to\sbottom\s/i;
-const REG_TO_BOTTOM_SUFFIX = /\sto\sbottom$/i;
 const REG_LINE_CONIC = [
   new RegExp(
     `^${FROM_ANGLE}(?:\\s+${AT_POSITION})?(?:\\s+${IN_COLOR_SPACE})?$`,
@@ -132,8 +126,6 @@ const REG_LINE_RADIAL = [
   ),
   new RegExp(`^${IN_COLOR_SPACE}(?:\\s+${AT_POSITION})?$`, 'i')
 ];
-const REG_LINE_TOKEN_LOWER =
-  /\b(?:to|left|right|top|bottom|circle|ellipse|closest-side|farthest-side|closest-corner|farthest-corner|from|at|center)\b/gi;
 const REG_COLOR_SPACE_LOWER = new RegExp(
   `\\b(?:${CS_RECT}|${CS_HUE})\\b`,
   'gi'
@@ -143,6 +135,18 @@ const REG_DIM_UNIT_LOWER = new RegExp(
   'gi'
 );
 const REG_MATH_FN_LOWER = new RegExp(`\\b(?:${FN_CALC})(?=\\()`, 'gi');
+const REG_LINE_TOKEN_LOWER =
+  /\b(?:to|left|right|top|bottom|circle|ellipse|closest-side|farthest-side|closest-corner|farthest-corner|from|at|center)\b/gi;
+const REG_AT_PREFIX = /\bat\s+/i;
+const REG_CONIC_DEFAULT_COMPUTED_POS = /(?:^|\s)at\s+50%\s+50%(?=$|\s+in\s)/i;
+const REG_IN_BOUNDARY = /\s+in(?=\s|$)/i;
+const REG_LENGTH = new RegExp(`^(?:${LENGTH})$`, 'i');
+const REG_NONE_KEYWORD = /\bnone\b/i;
+const REG_PCT_NUM = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))%$/;
+const REG_TO_BOTTOM = /^to\s+bottom$/i;
+const REG_TO_BOTTOM_PREFIX = /^to\sbottom\s/i;
+const REG_TO_BOTTOM_SUFFIX = /\sto\sbottom$/i;
+const REG_VAR_FUNC = /\bvar\(/i;
 
 /**
  * Determines whether gradient casing should be preserved based on options and `var()` usage.
@@ -153,6 +157,139 @@ const REG_MATH_FN_LOWER = new RegExp(`\\b(?:${FN_CALC})(?=\\()`, 'gi');
 const shouldPreserveGradientCase = (opt: Options, text: string): boolean =>
   opt.format === VAL_SPEC &&
   (Boolean(opt.preserveCase) || REG_VAR_FUNC.test(text));
+
+/**
+ * Converts a side-relative offset into a computed coordinate expression.
+ * @param side - Axis keyword (`left`, `right`, `top`, or `bottom`).
+ * @param offset - Length or percentage offset token.
+ * @returns Computed coordinate string for that axis.
+ */
+const resolveSideOffset = (side: string, offset: string): string => {
+  const lowerSide = side.toLowerCase();
+  if (lowerSide === 'left' || lowerSide === 'top') {
+    return offset;
+  }
+  const pctMatch = REG_PCT_NUM.exec(offset);
+  if (pctMatch?.[1] !== undefined) {
+    const num = Number(pctMatch[1]);
+    return `${100 - num}%`;
+  }
+  return `calc(100% - ${offset})`;
+};
+
+/**
+ * Normalizes a gradient `at` position expression so horizontal axis keywords
+ * precede vertical axis keywords when applicable.
+ * @param pos - The position component string following `at`.
+ * @returns The normalized position string.
+ */
+const normalizeAtPosition = (pos: string): string => {
+  const parts = pos.trim().split(/\s+/);
+  if (parts.length === 4) {
+    const [a0, a1, b0, b1] = parts as [string, string, string, string];
+    const first = `${a0} ${a1}`;
+    const second = `${b0} ${b1}`;
+    const isHoriz1 =
+      a0.toLowerCase() === 'left' || a0.toLowerCase() === 'right';
+    const isHoriz2 =
+      b0.toLowerCase() === 'left' || b0.toLowerCase() === 'right';
+    if (!isHoriz1 && isHoriz2) {
+      return `${second} ${first}`;
+    }
+  }
+  if (parts.length === 2) {
+    const [a, b] = parts as [string, string];
+    const pair = `${a.toLowerCase()} ${b.toLowerCase()}`;
+    const swapPairs = new Set([
+      'bottom right',
+      'top left',
+      'center left',
+      'top center'
+    ]);
+    if (swapPairs.has(pair)) {
+      return `${b} ${a}`;
+    }
+  }
+  return pos;
+};
+
+/**
+ * Resolves a gradient `at` position expression into a computed `x y` pair.
+ * @param pos - The position component string following `at`.
+ * @returns The computed position string.
+ */
+const resolveComputedAtPosition = (pos: string): string => {
+  const parts = pos.trim().split(/\s+/);
+  const lowerParts = parts.map(p => p.toLowerCase());
+  if (parts.length === 1) {
+    const [p0] = lowerParts;
+    if (p0 === 'left') {
+      return '0% 50%';
+    }
+    if (p0 === 'right') {
+      return '100% 50%';
+    }
+    if (p0 === 'top') {
+      return '50% 0%';
+    }
+    if (p0 === 'bottom') {
+      return '50% 100%';
+    }
+    return `${parts[0]} 50%`;
+  }
+  if (parts.length === 2) {
+    const [a, b] = parts as [string, string];
+    const [la, lb] = lowerParts as [string, string];
+    const isVertA = la === 'top' || la === 'bottom';
+    const isHorizB = lb === 'left' || lb === 'right';
+    const x = isVertA || isHorizB ? b : a;
+    const y = isVertA || isHorizB ? a : b;
+    const resolveAxis = (val: string, fallback: string): string => {
+      const lv = val.toLowerCase();
+      if (lv === CTR) {
+        return fallback;
+      }
+      if (lv === 'left' || lv === 'top') {
+        return '0%';
+      }
+      if (lv === 'right' || lv === 'bottom') {
+        return '100%';
+      }
+      return val;
+    };
+    return `${resolveAxis(x, '50%')} ${resolveAxis(y, '50%')}`;
+  }
+  const [s1, o1, s2, o2] = parts as [string, string, string, string];
+  const c1 = resolveSideOffset(s1, o1);
+  const c2 = resolveSideOffset(s2, o2);
+  const isHoriz1 = s1.toLowerCase() === 'left' || s1.toLowerCase() === 'right';
+  return isHoriz1 ? `${c1} ${c2}` : `${c2} ${c1}`;
+};
+
+/**
+ * Normalizes the `at <position>` segment within a gradient line while keeping
+ * any trailing `in <color-space>` clause intact.
+ * @param line - The whitespace-collapsed gradient line string.
+ * @param opt - The conversion or validation options.
+ * @returns The line string with its `at` position normalized.
+ */
+const normalizeAtInLine = (line: string, opt: Options): string => {
+  const atMatch = REG_AT_PREFIX.exec(line);
+  if (!atMatch || atMatch.index === undefined) {
+    return line;
+  }
+  const valueStart = atMatch.index + atMatch[0].length;
+  const rest = line.slice(valueStart);
+  const inMatch = REG_IN_BOUNDARY.exec(rest);
+  const valueEnd =
+    inMatch && inMatch.index !== undefined ? inMatch.index : rest.length;
+  const pos = rest.slice(0, valueEnd).trim();
+  const normalizedPos =
+    opt.format !== VAL_SPEC
+      ? resolveComputedAtPosition(pos)
+      : normalizeAtPosition(pos);
+  return line.slice(0, valueStart) + normalizedPos + rest.slice(valueEnd);
+};
 
 /**
  * Normalizes whitespace, keywords, color spaces, units, and math function names
@@ -166,7 +303,7 @@ const normalizeGradientLineText = (line: string, opt: Options): string => {
   if (!collapsed || shouldPreserveGradientCase(opt, collapsed)) {
     return collapsed;
   }
-  return collapsed
+  return normalizeAtInLine(collapsed, opt)
     .replace(REG_LINE_TOKEN_LOWER, match => match.toLowerCase())
     .replace(REG_COLOR_SPACE_LOWER, match => match.toLowerCase())
     .replace(REG_DIM_UNIT_LOWER, (match, num) => {
@@ -319,7 +456,15 @@ export const validateConicGradientLine = (
     line = line.replace(defaultValue, '');
   }
   line = line.replace(/\s{2,}/g, ' ').trim();
-  return { line: normalizeGradientLineText(line, opt), valid: true };
+  const normalized = normalizeGradientLineText(line, opt);
+  if (opt.format !== VAL_SPEC) {
+    line = normalized
+      .replace(REG_CONIC_DEFAULT_COMPUTED_POS, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    return { line, valid: true };
+  }
+  return { line: normalized, valid: true };
 };
 
 /**
