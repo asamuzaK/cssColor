@@ -8,6 +8,7 @@ import { Options, ValidateGradientLine, ValidateColorStops } from '../typedef';
 import { isString } from '../utils/common';
 import { cssCalc } from '../utils/css-calc-var';
 import {
+  isAngleCalculation,
   isAnglePercentageCalculation,
   isLengthPercentageCalculation
 } from '../utils/length-percentage';
@@ -88,9 +89,10 @@ const REG_LINEAR = /^(?:repeating-)?linear-gradient$/i;
 const REG_RADIAL = /^(?:repeating-)?radial-gradient$/i;
 const REG_GRADIENT = new RegExp(`^${GRADIENT}$`, 'i');
 const REG_LENGTH = new RegExp(`^(?:${LENGTH})$`, 'i');
-const REG_TO_BOTTOM = /^to\s+bottom$/i;
-const REG_TO_BOTTOM_PREFIX = /^to\sbottom\s/i;
-const REG_TO_BOTTOM_SUFFIX = /\sto\sbottom$/i;
+const REG_DEFAULT_LINEAR = [/^to\s+bottom(?:\s|$)/i, /\sto\s+bottom$/i];
+const REG_RADIUS = new RegExp(`^(?:${DIM_LEN_PCT})$`, 'i');
+const REG_NEGATIVE_RADIUS = /^(?:-[\d.]\S*|calc\(-infinity \* 1\S+\))$/i;
+const REG_LINE_CALC = /^(?:calc|min|max|clamp)\(/i;
 const REG_LINE_CONIC = [
   new RegExp(
     `^${FROM_ANGLE}(?:\\s+${AT_POSITION})?(?:\\s+${IN_COLOR_SPACE})?$`,
@@ -218,14 +220,18 @@ export const getGradientType = (value: string): string => {
 };
 
 /**
- * Validates and normalizes a linear-gradient line definition.
- * @param value - The gradient line value to validate.
- * @param [opt] - The conversion or validation options.
- * @returns An object containing the normalized line and a validity boolean.
+ * Validates the line grammar with dimensions in place of calculations.
+ * @param value - The gradient line to validate.
+ * @param rules - The gradient line grammar.
+ * @param defaults - Patterns for removing default values.
+ * @param opt - The conversion options.
+ * @returns The normalized line and its validity.
  */
-export const validateLinearGradientLine = (
+const validateLine = (
   value: string,
-  opt: Options = {}
+  rules: RegExp[],
+  defaults: RegExp[],
+  opt: Options
 ): ValidateGradientLine => {
   if (!isString(value)) {
     return { line: '', valid: false };
@@ -235,24 +241,79 @@ export const validateLinearGradientLine = (
     return { line: '', valid: true };
   }
   const parts = parseComponents(trimmed);
-  if (parts.length === 0) {
+  const lowerParts = parts.map(part => part.toLowerCase());
+  const atIndex = lowerParts.indexOf('at');
+  const sizeParts =
+    rules === REG_LINE_RADIAL
+      ? lowerParts.slice(0, atIndex < 0 ? undefined : atIndex)
+      : [];
+  const radiusCount = sizeParts.filter(
+    part => REG_RADIUS.test(part) || REG_LINE_CALC.test(part)
+  ).length;
+  const invalidShape =
+    (radiusCount === 1 && sizeParts.includes('ellipse')) ||
+    (radiusCount === 2 && sizeParts.includes('circle'));
+  const calculations: { index: number; angle: boolean; radius: boolean }[] = [];
+  const dimensions = [...parts];
+  for (const [index, part] of parts.entries()) {
+    if (!REG_LINE_CALC.test(part)) {
+      continue;
+    }
+    const angle =
+      rules === REG_LINE_LINEAR ||
+      (rules === REG_LINE_CONIC && lowerParts[index - 1] === 'from');
+    const radius = index < sizeParts.length;
+    const valid = angle
+      ? isAngleCalculation(part)
+      : isLengthPercentageCalculation(part, !radius || radiusCount === 2);
+    if (!valid || invalidShape) {
+      return { line: value, valid: false };
+    }
+    calculations.push({ index, angle, radius });
+    dimensions[index] = angle ? '1deg' : '1px';
+  }
+  if (!rules.some(reg => reg.test(dimensions.join(' ')))) {
     return { line: value, valid: false };
   }
-  const cleaned = parts.join(' ');
-  const valid = REG_LINE_LINEAR.some(reg => reg.test(cleaned));
-  if (!valid) {
-    return { line: value, valid: false };
+
+  // Keep calculations opaque while removing defaults and normalizing keywords.
+  const resolved: string[] = [];
+  const placeholder = '\uFFFC';
+  for (const { index, angle, radius } of calculations) {
+    const calcOpt = angle ? { ...opt, dimension: {} } : opt;
+    const result = cssCalc(parts[index]!, calcOpt);
+    const size =
+      radius && opt.format !== VAL_SPEC && REG_NEGATIVE_RADIUS.test(result)
+        ? result.includes('%')
+          ? '0%'
+          : '0px'
+        : result;
+    resolved.push(normalizeStopPosition(size, opt));
+    parts[index] = placeholder;
   }
-  const normalized = cleaned.replace(/\s+/g, ' ').trim();
-  if (REG_TO_BOTTOM.test(normalized)) {
-    return { line: '', valid: true };
+  let line = parts.join(' ');
+  for (const defaultValue of defaults) {
+    line = line.replace(defaultValue, '');
   }
-  const line = normalized
-    .replace(REG_TO_BOTTOM_PREFIX, '')
-    .replace(REG_TO_BOTTOM_SUFFIX, '')
-    .trim();
-  return { line: normalizeGradientLineText(line, opt), valid: true };
+  line = normalizeGradientLineText(line, opt);
+  let index = 0;
+  return {
+    line: line.replaceAll(placeholder, () => resolved[index++]!),
+    valid: true
+  };
 };
+
+/**
+ * Validates and normalizes a linear-gradient line definition.
+ * @param value - The gradient line value to validate.
+ * @param [opt] - The conversion or validation options.
+ * @returns An object containing the normalized line and a validity boolean.
+ */
+export const validateLinearGradientLine = (
+  value: string,
+  opt: Options = {}
+): ValidateGradientLine =>
+  validateLine(value, REG_LINE_LINEAR, REG_DEFAULT_LINEAR, opt);
 
 /**
  * Validates and normalizes a radial-gradient line definition.
@@ -263,30 +324,8 @@ export const validateLinearGradientLine = (
 export const validateRadialGradientLine = (
   value: string,
   opt: Options = {}
-): ValidateGradientLine => {
-  if (!isString(value)) {
-    return { line: '', valid: false };
-  }
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return { line: '', valid: true };
-  }
-  const parts = parseComponents(trimmed);
-  if (parts.length === 0) {
-    return { line: value, valid: false };
-  }
-  const cleaned = parts.join(' ');
-  const valid = REG_LINE_RADIAL.some(reg => reg.test(cleaned));
-  if (!valid) {
-    return { line: value, valid: false };
-  }
-  let line = cleaned;
-  for (const defaultValue of REG_DEFAULT_RADIAL) {
-    line = line.replace(defaultValue, '');
-  }
-  line = line.replace(/\s{2,}/g, ' ').trim();
-  return { line: normalizeGradientLineText(line, opt), valid: true };
-};
+): ValidateGradientLine =>
+  validateLine(value, REG_LINE_RADIAL, REG_DEFAULT_RADIAL, opt);
 
 /**
  * Validates and normalizes a conic-gradient line definition.
@@ -297,30 +336,8 @@ export const validateRadialGradientLine = (
 export const validateConicGradientLine = (
   value: string,
   opt: Options = {}
-): ValidateGradientLine => {
-  if (!isString(value)) {
-    return { line: '', valid: false };
-  }
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return { line: '', valid: true };
-  }
-  const parts = parseComponents(trimmed);
-  if (parts.length === 0) {
-    return { line: value, valid: false };
-  }
-  const cleaned = parts.join(' ');
-  const valid = REG_LINE_CONIC.some(reg => reg.test(cleaned));
-  if (!valid) {
-    return { line: value, valid: false };
-  }
-  let line = cleaned;
-  for (const defaultValue of REG_DEFAULT_CONIC) {
-    line = line.replace(defaultValue, '');
-  }
-  line = line.replace(/\s{2,}/g, ' ').trim();
-  return { line: normalizeGradientLineText(line, opt), valid: true };
-};
+): ValidateGradientLine =>
+  validateLine(value, REG_LINE_CONIC, REG_DEFAULT_CONIC, opt);
 
 /**
  * Validates a gradient line based on the specified gradient type.

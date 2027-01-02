@@ -719,6 +719,77 @@ describe('validate conic gradient line', () => {
 describe('validate gradient line', () => {
   const func = grad.validateGradientLine;
 
+  it.each([
+    [
+      'linear',
+      'in oklch MAX(10DEG, .25TURN)',
+      'in oklch calc(90deg)',
+      'in oklch 90deg'
+    ],
+    [
+      'conic',
+      'FROM CLAMP(0deg, 40deg, 1turn) at center',
+      'from calc(40deg)',
+      'from 40deg'
+    ],
+    [
+      'radial',
+      'ellipse farthest-corner at center calc(10% + 20%)',
+      'at center calc(30%)',
+      'at center 30%'
+    ],
+    [
+      'radial',
+      'at left calc(1px * 2) top min(20%, 30%)',
+      'at left calc(2px) top calc(20%)',
+      'at left 2px top 20%'
+    ]
+  ])(
+    'should resolve math in a %s gradient line: %s',
+    (type, value, specified, computed) => {
+      assert.deepEqual(
+        func(value, `${type}-gradient`, { format: 'specifiedValue' }),
+        {
+          line: specified,
+          valid: true
+        }
+      );
+      assert.deepEqual(
+        func(value, `${type}-gradient`, { format: 'computedValue' }),
+        {
+          line: computed,
+          valid: true
+        }
+      );
+    }
+  );
+
+  it.each([
+    ['linear', 'calc(10% + 5deg)'],
+    ['conic', 'from min(10%, 5deg)'],
+    ['conic', 'at center calc(5deg)'],
+    ['radial', 'at clamp(0, 1, 2)'],
+    ['radial', 'circle min(10%, 20%)'],
+    ['radial', 'ellipse calc(10px)'],
+    ['radial', 'circle calc(10px) 20px'],
+    ['radial', 'calc(10px) -20px']
+  ])('should reject invalid math in a %s gradient line: %s', (type, value) => {
+    assert.deepEqual(func(value, `${type}-gradient`), {
+      line: value,
+      valid: false
+    });
+  });
+
+  it('should preserve gradient line casing when preserveCase is true', () => {
+    assert.deepEqual(
+      func('FROM calc(2 * 15DEG) AT CENTER calc(10PX)', 'conic-gradient', {
+        format: 'specifiedValue',
+        preserveCase: true
+      }),
+      { line: 'FROM calc(30DEG) AT CENTER calc(10PX)', valid: true }
+    );
+  });
+
   it('should get false', () => {
     const res = func();
     assert.deepEqual(
