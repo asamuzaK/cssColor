@@ -51,6 +51,8 @@ const REG_VAR = new RegExp(SYN_FN_VAR, 'i');
 const REG_VAR_FN_NAME = /^var\($/i;
 const REG_VAR_START = new RegExp(SYN_FN_VAR_START, 'i');
 const REG_OPERATOR = /\s[-+*/]\s/;
+const REG_NUM_START = /^-?[\d.]/;
+const REG_NEG_NUM_START = /^-[\d.]/;
 
 /**
  * Parses a term string or number into a numeric value and its unit.
@@ -690,9 +692,9 @@ export const sortCalcValues = (
     finalizedValues.push(sortedValue);
     cal.clear();
     operator = '';
-    resolvedValue = finalizedValues.join(' ').replace(/\+\s-/g, '- ');
+    resolvedValue = finalizedValues.join(' ').replace(/\+\s-(?!-)/g, '- ');
   } else {
-    resolvedValue = sortedValues.join(' ').replace(/\+\s-/g, '- ');
+    resolvedValue = sortedValues.join(' ').replace(/\+\s-(?!-)/g, '- ');
   }
   if (
     resolvedValue.startsWith('(') &&
@@ -712,7 +714,7 @@ export const sortCalcValues = (
  */
 export const sortMathFnTerms = (expr: string): string => {
   const tokens = tokenize({ css: expr });
-  const terms: string[] = [];
+  const terms: { term: string; subtract: boolean }[] = [];
   let currentTermTokens: string[] = [];
   let currentSign = '';
   let depth = 0;
@@ -726,7 +728,8 @@ export const sortMathFnTerms = (expr: string): string => {
     if (depth === 0 && (value === '+' || value === '-')) {
       const termStr = currentTermTokens.join('').trim();
       if (termStr) {
-        terms.push((currentSign === '-' ? '-' : '') + termStr);
+        const subtract = currentSign === '-';
+        terms.push({ term: (subtract ? '-' : '') + termStr, subtract });
       }
       currentTermTokens = [];
       currentSign = value;
@@ -736,12 +739,13 @@ export const sortMathFnTerms = (expr: string): string => {
   }
   const finalTermStr = currentTermTokens.join('').trim();
   if (finalTermStr) {
-    terms.push((currentSign === '-' ? '-' : '') + finalTermStr);
+    const subtract = currentSign === '-';
+    terms.push({ term: (subtract ? '-' : '') + finalTermStr, subtract });
   }
   if (terms.length === 0) {
     return expr;
   }
-  terms.sort((a, b) => {
+  terms.sort(({ term: a }, { term: b }) => {
     const parsedA = parseTerm(a);
     const parsedB = parseTerm(b);
     if (parsedA && parsedB) {
@@ -755,10 +759,14 @@ export const sortMathFnTerms = (expr: string): string => {
     }
     return a > b ? 1 : -1;
   });
-  const [firstTerm, ...restTerms] = terms;
-  let res = firstTerm as string;
-  for (const term of restTerms) {
-    if (term.startsWith('-')) {
+  // `-` is a sign only before a number, so `-min(...)` or `-(...)` cannot lead
+  const leadIndex = terms.findIndex(
+    ({ term, subtract }) => !subtract || REG_NUM_START.test(term)
+  );
+  const [lead] = terms.splice(Math.max(leadIndex, 0), 1);
+  let res = lead!.term;
+  for (const { term, subtract } of terms) {
+    if (subtract || REG_NEG_NUM_START.test(term)) {
       res += ` - ${term.substring(1)}`;
     } else {
       res += ` + ${term}`;
