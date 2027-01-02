@@ -1637,6 +1637,10 @@ describe('sort math function terms', () => {
     ['2px + 1em - max(5%, 1px) * 2', '1em - max(5%, 1px) * 2 + 2px'],
     ['1px - min(5%, 1em) - max(1%, 2px)', '1px - max(1%, 2px) - min(5%, 1em)'],
     ['1px - -5%', '1px - -5%'],
+    ['+5px - min(5%, 20px)', '+5px - min(5%, 20px)'],
+    ['+.5px - (5% + 1em)', '+.5px - (5% + 1em)'],
+    ['1px - +5%', '1px - +5%'],
+    ['2px - min(5%, 1px) - +1%', '2px - +1% - min(5%, 1px)'],
     ['10px + --offset()', '--offset() + 10px'],
     ['10px - --offset()', '10px - --offset()']
   ])(
